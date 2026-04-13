@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockAdmin — Gestion des Produits</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b12;
+    --surface: #0f1420;
+    --surface2: #161c2e;
+    --border: rgba(99,179,255,0.12);
+    --accent: #63b3ff;
+    --accent2: #a78bfa;
+    --gold: #f0c060;
+    --danger: #ff6b6b;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --text: #e8edf7;
+    --muted: #6b7a9a;
+    --card-glow: 0 0 40px rgba(99,179,255,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(99,179,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,179,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  .orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(80px); pointer-events: none; z-index: 0; opacity: 0.35;
+  }
+  .orb1 { width: 500px; height: 500px; top: -150px; left: -100px; background: radial-gradient(circle, #1a3a6b, transparent); }
+  .orb2 { width: 400px; height: 400px; bottom: -100px; right: -100px; background: radial-gradient(circle, #2d1b5e, transparent); }
+
+  /* HEADER */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,11,18,0.8);
+    backdrop-filter: blur(20px);
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; box-shadow: 0 0 20px rgba(99,179,255,0.3);
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+  .logo-text span { color: var(--accent); }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    padding: 7px 16px; border-radius: 8px; font-size: 12px;
+    color: var(--muted); text-decoration: none; font-family: 'DM Mono', monospace;
+    border: 1px solid transparent; transition: all 0.2s;
+  }
+  .nav-link:hover { color: var(--text); border-color: var(--border); background: var(--surface); }
+  .nav-link.active { color: var(--accent); border-color: rgba(99,179,255,0.3); background: rgba(99,179,255,0.08); }
+
+  /* MAIN */
+  main { position: relative; z-index: 1; max-width: 1300px; margin: 0 auto; padding: 2rem 2rem; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.2rem 1.4rem;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: rgba(99,179,255,0.25); }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+  .stat-icon { font-size: 24px; margin-bottom: 10px; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* SECTION TITLES */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+    color: var(--text); display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::before {
+    content: ''; width: 3px; height: 18px; background: var(--accent);
+    border-radius: 2px; display: inline-block;
+  }
+
+  /* GLASS CARD */
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 1.6rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--card-glow);
+  }
+
+  /* FORM */
+  .form-grid { display: grid; gap: 12px; }
+  .form-row-2 { grid-template-columns: 1fr 1fr; display: grid; gap: 12px; }
+  .form-row-3 { grid-template-columns: 1fr 1fr 1fr; display: grid; gap: 12px; }
+  .form-row-5 { grid-template-columns: 1fr 1fr 1fr 1fr 1fr; display: grid; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .field input, .field select, .field textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: rgba(99,179,255,0.5);
+    box-shadow: 0 0 0 3px rgba(99,179,255,0.08);
+  }
+  .field select option { background: var(--surface2); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .btn {
+    padding: 10px 22px; border-radius: 10px; font-size: 13px;
+    font-family: 'DM Mono', monospace; cursor: pointer; border: none;
+    font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #3a7bd5);
+    color: #000; box-shadow: 0 4px 20px rgba(99,179,255,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 25px rgba(99,179,255,0.4); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: rgba(99,179,255,0.3); color: var(--accent); }
+  .btn-danger { background: rgba(255,107,107,0.12); color: var(--danger); border: 1px solid rgba(255,107,107,0.25); }
+  .btn-danger:hover { background: rgba(255,107,107,0.22); }
+  .btn-warn { background: rgba(251,191,36,0.12); color: var(--warning); border: 1px solid rgba(251,191,36,0.25); }
+  .btn-warn:hover { background: rgba(251,191,36,0.22); }
+  .btn-success { background: rgba(74,222,128,0.12); color: var(--success); border: 1px solid rgba(74,222,128,0.25); }
+  .btn-success:hover { background: rgba(74,222,128,0.22); }
+  .btn-sm { padding: 5px 12px; font-size: 11px; border-radius: 7px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    text-align: left; padding: 10px 14px; font-size: 10px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500;
+  }
+  td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid rgba(99,179,255,0.05); vertical-align: middle; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover td { background: rgba(99,179,255,0.04); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; padding: 3px 10px;
+    border-radius: 20px; font-size: 11px; font-weight: 500; gap: 4px;
+  }
+  .b-blue { background: rgba(99,179,255,0.12); color: var(--accent); border: 1px solid rgba(99,179,255,0.2); }
+  .b-gold { background: rgba(240,192,96,0.12); color: var(--gold); border: 1px solid rgba(240,192,96,0.2); }
+  .b-green { background: rgba(74,222,128,0.1); color: var(--success); border: 1px solid rgba(74,222,128,0.2); }
+  .b-red { background: rgba(255,107,107,0.1); color: var(--danger); border: 1px solid rgba(255,107,107,0.2); }
+  .b-purple { background: rgba(167,139,250,0.1); color: var(--accent2); border: 1px solid rgba(167,139,250,0.2); }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 1000;
+    padding: 12px 20px; border-radius: 12px; font-size: 13px;
+    backdrop-filter: blur(10px); transform: translateY(100px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border: 1px solid; min-width: 260px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: rgba(74,222,128,0.15); color: var(--success); border-color: rgba(74,222,128,0.3); }
+  #toast.error { background: rgba(255,107,107,0.15); color: var(--danger); border-color: rgba(255,107,107,0.3); }
+
+  /* XPATH */
+  .xpath-input-row { display: flex; gap: 10px; }
+  .xpath-input-row input { flex: 1; }
+  .xpath-result {
+    margin-top: 12px; padding: 14px;
+    background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+    border-radius: 10px; font-size: 12px; color: #7dd3fc;
+    white-space: pre-wrap; font-family: 'DM Mono', monospace;
+    max-height: 160px; overflow-y: auto; line-height: 1.7; display: none;
+  }
+  .xpath-hint { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  /* EDIT HIGHLIGHT */
+  .editing-row td { background: rgba(167,139,250,0.05) !important; }
+
+  /* EMPTY */
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+
+  /* SEARCH */
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 36px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .animate-in { animation: fadeIn 0.4s ease forwards; }
+
+  .stock-low { color: var(--danger); }
+  .stock-ok { color: var(--success); }
+
+  .page-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; margin-bottom: 0.3rem; letter-spacing: -0.03em; }
+  .page-subtitle { font-size: 12px; color: var(--muted); margin-bottom: 2rem; }
+  .tab-btn { padding: 9px 22px; border-radius: 10px; font-size: 13px; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: 'DM Mono', monospace; transition: all 0.2s; }
+  .tab-btn.active { background: rgba(99,179,255,0.15); color: var(--accent); border-color: rgba(99,179,255,0.25); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📦</div>
+    <div class="logo-text">Stock<span>Admin</span></div>
+  </div>
+  <nav class="nav-links">
+    <a href="products.html" class="nav-link active">📦 Produits</a>
+    <a href="clients.html" class="nav-link">👥 Clients</a>
+    <a href="sales.html" class="nav-link">💰 Ventes</a>
+  </nav>
+</header>
+
+<main>
+  <div class="animate-in">
+    <div class="page-title" id="page-title-main">Tableau de bord Admin</div>
+    <div class="page-subtitle">Gérez vos produits et vos clients depuis une seule interface</div>
+  </div>
+
+  <!-- TABS -->
+  <div style="display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:2rem;width:fit-content" class="animate-in">
+    <button class="tab-btn active" onclick="switchAdminTab('products')" id="tab-products-btn">📦 Produits</button>
+    <button class="tab-btn" onclick="switchAdminTab('clients')" id="tab-clients-btn">👥 Clients</button>
+    <button class="tab-btn" onclick="switchAdminTab('xmlview')" id="tab-xmlview-btn">🗂 XML</button>
+  </div>
+
+  <!-- ===== PRODUCTS TAB ===== -->
+  <div id="tab-products">
+    <!-- STATS -->
+    <div class="stats-grid animate-in" id="stats-section"></div>
+
+    <!-- ADD / EDIT FORM -->
+    <div class="glass animate-in">
+      <div class="section-header">
+        <div class="section-title" id="form-title">Ajouter un produit</div>
+      </div>
+      <div id="form-msg" style="margin-bottom:10px"></div>
+      <div class="form-row-5">
+        <div class="field"><label>Nom du produit</label><input id="f-nom" placeholder="Ex: Laptop Pro"></div>
+        <div class="field"><label>Catégorie</label>
+          <select id="f-cat">
+            <option>Électronique</option><option>Mobilier</option>
+            <option>Alimentaire</option><option>Vêtements</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="field"><label>Prix (DA)</label><input id="f-prix" type="number" placeholder="0"></div>
+        <div class="field"><label>Stock</label><input id="f-stock" type="number" placeholder="0"></div>
+        <div class="field"><label>Fournisseur</label><input id="f-four" placeholder="Nom..."></div>
+      </div>
+      <div class="form-row-2" style="margin-top:12px">
+        <div class="field"><label>Description</label><input id="f-desc" placeholder="Description courte..."></div>
+        <div class="field"><label>Emoji / Icône</label><input id="f-img" placeholder="Ex: 💻 📱 🎧" value="📦"></div>
+      </div>
+      <div class="btn-row" style="margin-top:16px" id="form-btns">
+        <button class="btn btn-primary" onclick="addProduct()">✦ Ajouter au stock</button>
+      </div>
+    </div>
+
+    <!-- XPATH SEARCH -->
+    <div class="glass animate-in">
+      <div class="section-title" style="margin-bottom:1rem">XPath / XQuery — Produits</div>
+      <div class="xpath-input-row">
+        <input class="field input" id="xpath-in" placeholder="Ex: //product[prix > 20000]  |  //product[contains(nom,'Sony')]  |  count(//product)" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 14px;outline:none;flex:1">
+        <button class="btn btn-primary" onclick="runXpath()">⚡ Exécuter</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('xpath-result').style.display='none'">✕</button>
+      </div>
+      <div class="xpath-hint">
+        <code style="color:var(--accent)">//product</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//product[@id='P001']</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//product[prix &lt; 30000]</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//product[categorie='Électronique']</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">count(//product)</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">sum(//product/prix)</code>
+      </div>
+      <div class="xpath-result" id="xpath-result"></div>
+    </div>
+
+    <!-- PRODUCT TABLE -->
+    <div class="glass animate-in">
+      <div class="section-header">
+        <div class="section-title">Stock actuel</div>
+        <div class="search-wrap" style="width:260px">
+          <span class="search-icon">🔍</span>
+          <input style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:9px 14px 9px 36px;outline:none;width:100%" placeholder="Rechercher..." oninput="filterProducts(this.value)">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Fournisseur</th><th>Description</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="product-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CLIENTS TAB ===== -->
+  <div id="tab-clients" style="display:none">
+    <div class="stats-grid animate-in" id="client-stats-section"></div>
+
+    <!-- ADD / EDIT CLIENT FORM -->
+    <div class="glass animate-in">
+      <div class="section-title" id="cli-form-title">Ajouter un client</div>
+      <div id="cli-form-msg" style="margin-bottom:10px"></div>
+      <div class="form-row-3">
+        <div class="field"><label>Nom complet</label><input id="cf-nom" placeholder="Ex: Ahmed Benali"></div>
+        <div class="field"><label>Email</label><input id="cf-email" type="email" placeholder="email@exemple.com"></div>
+        <div class="field"><label>Téléphone</label><input id="cf-tel" placeholder="0555..."></div>
+      </div>
+      <div class="form-row-3" style="margin-top:12px">
+        <div class="field"><label>Ville</label><input id="cf-ville" placeholder="Alger, Oran..."></div>
+        <div class="field"><label>Type</label>
+          <select id="cf-type">
+            <option>Particulier</option><option>VIP</option><option>Entreprise</option><option>Grossiste</option>
+          </select>
+        </div>
+        <div class="field"><label>Mot de passe (nouveau compte)</label><input id="cf-pass" type="password" placeholder="••••••••"></div>
+      </div>
+      <div class="btn-row" style="margin-top:16px" id="cli-form-btns">
+        <button class="btn btn-primary" onclick="addClient()">✦ Créer le compte client</button>
+      </div>
+    </div>
+
+    <!-- XPATH CLIENTS -->
+    <div class="glass animate-in">
+      <div class="section-title" style="margin-bottom:1rem">XPath / XQuery — Clients</div>
+      <div class="xpath-input-row">
+        <input id="cli-xpath-in" placeholder="Ex: //client[ville='Alger']  |  //client[type='VIP']  |  count(//client)" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 14px;outline:none;flex:1">
+        <button class="btn btn-primary" onclick="runClientXpath()">⚡ Exécuter</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('cli-xpath-result').style.display='none'">✕</button>
+      </div>
+      <div class="xpath-hint">
+        <code style="color:var(--accent)">//client</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//client[type='VIP']</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//client[ville='Alger']</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">//client[contains(nom,'Ahmed')]</code> &nbsp;|&nbsp;
+        <code style="color:var(--accent)">count(//client)</code>
+      </div>
+      <div class="xpath-result" id="cli-xpath-result"></div>
+    </div>
+
+    <!-- CLIENTS TABLE -->
+    <div class="glass animate-in">
+      <div class="section-header">
+        <div class="section-title">Liste des clients</div>
+        <div class="search-wrap" style="width:260px">
+          <span class="search-icon">🔍</span>
+          <input style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:9px 14px 9px 36px;outline:none;width:100%" placeholder="Rechercher client..." oninput="filterClients(this.value)">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Nom</th><th>Email</th><th>Téléphone</th><th>Ville</th><th>Type</th><th>Inscrit le</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="clients-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== XML TAB ===== -->
+  <div id="tab-xmlview" style="display:none">
+    <div class="glass animate-in">
+      <div class="section-header">
+        <div class="section-title">products.xml</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm" onclick="copyXML('p')">📋 Copier</button>
+          <button class="btn btn-success btn-sm" onclick="downloadXML('products')">⬇ Télécharger</button>
+        </div>
+      </div>
+      <pre id="xml-view" style="background:rgba(0,0,0,0.4);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:11px;color:#7dd3fc;overflow:auto;max-height:200px;line-height:1.7"></pre>
+    </div>
+    <div class="glass animate-in">
+      <div class="section-header">
+        <div class="section-title">clients.xml</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm" onclick="copyXML('c')">📋 Copier</button>
+          <button class="btn btn-success btn-sm" onclick="downloadXML('clients')">⬇ Télécharger</button>
+        </div>
+      </div>
+      <pre id="xml-clients-view" style="background:rgba(0,0,0,0.4);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:11px;color:#c4b5fd;overflow:auto;max-height:200px;line-height:1.7"></pre>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let products = [];
+let editId = null;
+
+const CATEGORIES = ['Électronique','Mobilier','Alimentaire','Vêtements','Autre'];
+const CAT_COLORS = {'Électronique':'b-blue','Mobilier':'b-gold','Alimentaire':'b-green','Vêtements':'b-purple','Autre':'b-purple'};
+
+function uid() { return 'P' + String(Date.now()).slice(-4) + Math.floor(Math.random()*100); }
+
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✓ ':'✕ ') + msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+function xe(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toXML() {
+  let x = '<?xml version="1.0" encoding="UTF-8"?>\n<products>\n';
+  products.forEach(p => {
+    x += `  <product id="${xe(p.id)}">\n`;
+    x += `    <nom>${xe(p.nom)}</nom>\n`;
+    x += `    <categorie>${xe(p.categorie)}</categorie>\n`;
+    x += `    <prix>${xe(p.prix)}</prix>\n`;
+    x += `    <stock>${xe(p.stock)}</stock>\n`;
+    x += `    <fournisseur>${xe(p.fournisseur)}</fournisseur>\n`;
+    x += `    <description>${xe(p.description)}</description>\n`;
+    x += `    <image>${xe(p.image)}</image>\n`;
+    x += `  </product>\n`;
+  });
+  x += '</products>';
+  return x;
+}
+
+function saveToStorage() {
+  localStorage.setItem('products_xml', JSON.stringify(products));
+}
+
+function loadFromStorage() {
+  const saved = localStorage.getItem('products_xml');
+  if (saved) {
+    try { products = JSON.parse(saved); } catch(e) { products = defaultProducts(); }
+  } else {
+    products = defaultProducts();
+  }
+}
+
+function defaultProducts() {
+  return [
+{id:"P001",nom:"Laptop Pro X1",categorie:"Informatique",prix:"85000",stock:"15",fournisseur:"IkeaDZ",description:"Laptop Pro X1 \u2014 qualit\u00e9 premium",image:"\ud83d\udcbb"},
+    {id:"P002",nom:"Smartphone Galaxy S25",categorie:"\u00c9lectronique",prix:"45000",stock:"30",fournisseur:"MobileDZ",description:"Smartphone Galaxy S25 \u2014 qualit\u00e9 premium",image:"\ud83d\udcf1"},
+    {id:"P003",nom:"Chaise Ergonomique",categorie:"Mobilier",prix:"18000",stock:"8",fournisseur:"TechDZ",description:"Chaise Ergonomique \u2014 qualit\u00e9 premium",image:"\ud83e\ude91"},
+    {id:"P004",nom:"Casque Sony XM5",categorie:"\u00c9lectronique",prix:"22000",stock:"20",fournisseur:"BioFoodDZ",description:"Casque Sony XM5 \u2014 qualit\u00e9 premium",image:"\ud83c\udfa7"},
+    {id:"P005",nom:"Moniteur 4K 27\"",categorie:"Informatique",prix:"35000",stock:"5",fournisseur:"SamsungDZ",description:"Moniteur 4K 27\" \u2014 qualit\u00e9 premium",image:"\ud83d\udda5\ufe0f"},
+    {id:"P006",nom:"Clavier M\u00e9canique RGB",categorie:"Informatique",prix:"8500",stock:"25",fournisseur:"SonyDZ",description:"Clavier M\u00e9canique RGB \u2014 qualit\u00e9 premium",image:"\u2328\ufe0f"},
+    {id:"P007",nom:"Souris Logitech MX3",categorie:"Informatique",prix:"6500",stock:"40",fournisseur:"SonyDZ",description:"Souris Logitech MX3 \u2014 qualit\u00e9 premium",image:"\ud83d\uddb1\ufe0f"},
+    {id:"P008",nom:"Tablette iPad Air",categorie:"\u00c9lectronique",prix:"55000",stock:"12",fournisseur:"FurniDZ",description:"Tablette iPad Air \u2014 qualit\u00e9 premium",image:"\ud83d\udcdf"},
+    {id:"P009",nom:"Smartwatch Samsung",categorie:"\u00c9lectronique",prix:"32000",stock:"18",fournisseur:"BioFoodDZ",description:"Smartwatch Samsung \u2014 qualit\u00e9 premium",image:"\u231a"},
+    {id:"P010",nom:"\u00c9couteurs AirPods Pro",categorie:"\u00c9lectronique",prix:"28000",stock:"22",fournisseur:"MobileDZ",description:"\u00c9couteurs AirPods Pro \u2014 qualit\u00e9 premium",image:"\ud83c\udfb5"},
+    {id:"P011",nom:"Bureau Standing Desk",categorie:"Mobilier",prix:"45000",stock:"6",fournisseur:"IkeaDZ",description:"Bureau Standing Desk \u2014 qualit\u00e9 premium",image:"\ud83d\uddc2\ufe0f"},
+    {id:"P012",nom:"Canap\u00e9 3 Places",categorie:"Mobilier",prix:"85000",stock:"4",fournisseur:"BioFoodDZ",description:"Canap\u00e9 3 Places \u2014 qualit\u00e9 premium",image:"\ud83d\udecb\ufe0f"},
+    {id:"P013",nom:"Lampe de Bureau LED",categorie:"Maison",prix:"3500",stock:"50",fournisseur:"AdidasDZ",description:"Lampe de Bureau LED \u2014 qualit\u00e9 premium",image:"\ud83d\udca1"},
+    {id:"P014",nom:"Webcam 4K Logitech",categorie:"Informatique",prix:"14000",stock:"15",fournisseur:"MobileDZ",description:"Webcam 4K Logitech \u2014 qualit\u00e9 premium",image:"\ud83d\udcf7"},
+    {id:"P015",nom:"Disque SSD 1TB",categorie:"Informatique",prix:"9500",stock:"35",fournisseur:"NikeDZ",description:"Disque SSD 1TB \u2014 qualit\u00e9 premium",image:"\ud83d\udcbe"},
+    {id:"P016",nom:"RAM 32GB DDR5",categorie:"Informatique",prix:"12000",stock:"20",fournisseur:"DellDZ",description:"RAM 32GB DDR5 \u2014 qualit\u00e9 premium",image:"\ud83d\udd27"},
+    {id:"P017",nom:"T-Shirt Nike Dri-Fit",categorie:"V\u00eatements",prix:"4500",stock:"60",fournisseur:"TechDZ",description:"T-Shirt Nike Dri-Fit \u2014 qualit\u00e9 premium",image:"\ud83d\udc55"},
+    {id:"P018",nom:"Chaussures Adidas UB",categorie:"V\u00eatements",prix:"18000",stock:"25",fournisseur:"TechDZ",description:"Chaussures Adidas UB \u2014 qualit\u00e9 premium",image:"\ud83d\udc5f"},
+    {id:"P019",nom:"Veste Zara Homme",categorie:"V\u00eatements",prix:"12000",stock:"15",fournisseur:"MobileDZ",description:"Veste Zara Homme \u2014 qualit\u00e9 premium",image:"\ud83e\udde5"},
+    {id:"P020",nom:"Jeans Levi's 501",categorie:"V\u00eatements",prix:"9500",stock:"30",fournisseur:"SonyDZ",description:"Jeans Levi's 501 \u2014 qualit\u00e9 premium",image:"\ud83d\udc56"},
+    {id:"P021",nom:"Robe d'\u00e9t\u00e9 Zara",categorie:"V\u00eatements",prix:"7500",stock:"20",fournisseur:"SonyDZ",description:"Robe d'\u00e9t\u00e9 Zara \u2014 qualit\u00e9 premium",image:"\ud83d\udc57"},
+    {id:"P022",nom:"Huile d'Olive Bio 5L",categorie:"Alimentaire",prix:"1800",stock:"100",fournisseur:"AdidasDZ",description:"Huile d'Olive Bio 5L \u2014 qualit\u00e9 premium",image:"\ud83e\uded2"},
+    {id:"P023",nom:"Caf\u00e9 Arabica 1kg",categorie:"Alimentaire",prix:"2200",stock:"80",fournisseur:"NikeDZ",description:"Caf\u00e9 Arabica 1kg \u2014 qualit\u00e9 premium",image:"\u2615"},
+    {id:"P024",nom:"Miel Naturel 1kg",categorie:"Alimentaire",prix:"1500",stock:"60",fournisseur:"TechDZ",description:"Miel Naturel 1kg \u2014 qualit\u00e9 premium",image:"\ud83c\udf6f"},
+    {id:"P025",nom:"P\u00e2tes Barilla 5kg",categorie:"Alimentaire",prix:"1200",stock:"150",fournisseur:"AdidasDZ",description:"P\u00e2tes Barilla 5kg \u2014 qualit\u00e9 premium",image:"\ud83c\udf5d"},
+    {id:"P026",nom:"Prot\u00e9ines Whey 2kg",categorie:"Sport",prix:"8500",stock:"30",fournisseur:"SonyDZ",description:"Prot\u00e9ines Whey 2kg \u2014 qualit\u00e9 premium",image:"\ud83e\udd64"},
+    {id:"P027",nom:"Tapis de Yoga",categorie:"Sport",prix:"3500",stock:"40",fournisseur:"BioFoodDZ",description:"Tapis de Yoga \u2014 qualit\u00e9 premium",image:"\ud83e\uddd8"},
+    {id:"P028",nom:"Halt\u00e8res 20kg",categorie:"Sport",prix:"5500",stock:"15",fournisseur:"IkeaDZ",description:"Halt\u00e8res 20kg \u2014 qualit\u00e9 premium",image:"\ud83c\udfcb\ufe0f"},
+    {id:"P029",nom:"V\u00e9lo Stationnaire",categorie:"Sport",prix:"35000",stock:"5",fournisseur:"BioFoodDZ",description:"V\u00e9lo Stationnaire \u2014 qualit\u00e9 premium",image:"\ud83d\udeb2"},
+    {id:"P030",nom:"Gants de Boxe",categorie:"Sport",prix:"4500",stock:"20",fournisseur:"AdidasDZ",description:"Gants de Boxe \u2014 qualit\u00e9 premium",image:"\ud83e\udd4a"},
+    {id:"P031",nom:"R\u00e9frig\u00e9rateur Samsung",categorie:"Maison",prix:"75000",stock:"3",fournisseur:"DellDZ",description:"R\u00e9frig\u00e9rateur Samsung \u2014 qualit\u00e9 premium",image:"\u2744\ufe0f"},
+    {id:"P032",nom:"Machine \u00e0 Laver LG",categorie:"Maison",prix:"65000",stock:"4",fournisseur:"SonyDZ",description:"Machine \u00e0 Laver LG \u2014 qualit\u00e9 premium",image:"\ud83e\udee7"},
+    {id:"P033",nom:"Climatiseur Midea",categorie:"Maison",prix:"55000",stock:"6",fournisseur:"AppleDZ",description:"Climatiseur Midea \u2014 qualit\u00e9 premium",image:"\ud83c\udf2c\ufe0f"},
+    {id:"P034",nom:"Aspirateur Dyson",categorie:"Maison",prix:"45000",stock:"8",fournisseur:"NikeDZ",description:"Aspirateur Dyson \u2014 qualit\u00e9 premium",image:"\ud83c\udf00"},
+    {id:"P035",nom:"Parfum Chanel No5",categorie:"Beaut\u00e9",prix:"18000",stock:"15",fournisseur:"SamsungDZ",description:"Parfum Chanel No5 \u2014 qualit\u00e9 premium",image:"\ud83c\udf39"},
+    {id:"P036",nom:"Cr\u00e8me Visage L'Or\u00e9al",categorie:"Beaut\u00e9",prix:"3500",stock:"45",fournisseur:"TechDZ",description:"Cr\u00e8me Visage L'Or\u00e9al \u2014 qualit\u00e9 premium",image:"\u2728"},
+    {id:"P037",nom:"Shampooing Pantene",categorie:"Beaut\u00e9",prix:"850",stock:"80",fournisseur:"FurniDZ",description:"Shampooing Pantene \u2014 qualit\u00e9 premium",image:"\ud83d\udebf"},
+    {id:"P038",nom:"Montre Casio G-Shock",categorie:"\u00c9lectronique",prix:"15000",stock:"20",fournisseur:"BioFoodDZ",description:"Montre Casio G-Shock \u2014 qualit\u00e9 premium",image:"\u231a"},
+    {id:"P039",nom:"Drone DJI Mini 3",categorie:"\u00c9lectronique",prix:"95000",stock:"5",fournisseur:"DellDZ",description:"Drone DJI Mini 3 \u2014 qualit\u00e9 premium",image:"\ud83d\ude81"},
+    {id:"P040",nom:"Imprimante HP LaserJet",categorie:"Informatique",prix:"28000",stock:"10",fournisseur:"HPDz",description:"Imprimante HP LaserJet \u2014 qualit\u00e9 premium",image:"\ud83d\udda8\ufe0f"}
+  ];
+}
+
+function renderStats() {
+  const total = products.length;
+  const totalStock = products.reduce((a,p) => a + parseInt(p.stock||0), 0);
+  const valeur = products.reduce((a,p) => a + parseFloat(p.prix||0)*parseInt(p.stock||0), 0);
+  const lowStock = products.filter(p => parseInt(p.stock) < 10).length;
+  document.getElementById('stats-section').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-num">${total}</div><div class="stat-label">Produits</div></div>
+    <div class="stat-card"><div class="stat-icon">🗃️</div><div class="stat-num">${totalStock.toLocaleString()}</div><div class="stat-label">Unités en stock</div></div>
+    <div class="stat-card"><div class="stat-icon">💎</div><div class="stat-num">${(valeur/1000).toFixed(0)}K DA</div><div class="stat-label">Valeur totale</div></div>
+    <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-num" style="color:${lowStock>0?'var(--danger)':'var(--success)'}">${lowStock}</div><div class="stat-label">Stock faible (&lt;10)</div></div>
+  `;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('product-table');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📭</div>Aucun produit trouvé</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(p => `
+    <tr class="${editId===p.id?'editing-row':''}">
+      <td><span class="badge b-blue">${p.id}</span></td>
+      <td><span style="font-size:1.1em;margin-right:6px">${p.image||'📦'}</span><strong style="font-family:'Syne',sans-serif">${p.nom}</strong></td>
+      <td><span class="badge ${CAT_COLORS[p.categorie]||'b-purple'}">${p.categorie}</span></td>
+      <td><span style="color:var(--gold);font-weight:500">${parseFloat(p.prix).toLocaleString()} DA</span></td>
+      <td><span class="${parseInt(p.stock)<10?'stock-low':'stock-ok'}">${p.stock} u.</span></td>
+      <td style="color:var(--muted)">${p.fournisseur}</td>
+      <td style="color:var(--muted);font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-warn btn-sm" onclick="startEdit('${p.id}')">✏</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function render() {
+  renderStats();
+  renderTable(products);
+  document.getElementById('xml-view').textContent = toXML();
+}
+
+function addProduct() {
+  const nom = document.getElementById('f-nom').value.trim();
+  const prix = document.getElementById('f-prix').value;
+  if (!nom || !prix) { toast('Nom et prix sont obligatoires','error'); return; }
+  const p = {
+    id: editId || uid(),
+    nom, categorie: document.getElementById('f-cat').value,
+    prix, stock: document.getElementById('f-stock').value || '0',
+    fournisseur: document.getElementById('f-four').value.trim() || '—',
+    description: document.getElementById('f-desc').value.trim() || '',
+    image: document.getElementById('f-img').value.trim() || '📦'
+  };
+  if (editId) {
+    const idx = products.findIndex(x => x.id === editId);
+    products[idx] = p;
+    editId = null;
+    document.getElementById('form-title').textContent = 'Ajouter un produit';
+    document.getElementById('form-btns').innerHTML = '<button class="btn btn-primary" onclick="addProduct()">✦ Ajouter au stock</button>';
+    toast('Produit modifié avec succès');
+  } else {
+    products.push(p);
+    toast('Produit ajouté — ' + p.nom);
+  }
+  clearForm();
+  saveToStorage();
+  render();
+}
+
+function deleteProduct(id) {
+  products = products.filter(p => p.id !== id);
+  if (editId === id) { editId = null; clearForm(); }
+  saveToStorage();
+  render();
+  toast('Produit supprimé','error');
+}
+
+function startEdit(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  editId = id;
+  document.getElementById('f-nom').value = p.nom;
+  document.getElementById('f-cat').value = p.categorie;
+  document.getElementById('f-prix').value = p.prix;
+  document.getElementById('f-stock').value = p.stock;
+  document.getElementById('f-four').value = p.fournisseur;
+  document.getElementById('f-desc').value = p.description;
+  document.getElementById('f-img').value = p.image;
+  document.getElementById('form-title').textContent = 'Modifier produit — ' + p.id;
+  document.getElementById('form-btns').innerHTML = `
+    <button class="btn btn-primary" onclick="addProduct()">💾 Enregistrer</button>
+    <button class="btn btn-ghost" onclick="cancelEdit()">✕ Annuler</button>
+  `;
+  document.querySelector('.glass').scrollIntoView({behavior:'smooth'});
+  render();
+}
+
+function cancelEdit() {
+  editId = null;
+  clearForm();
+  document.getElementById('form-title').textContent = 'Ajouter un produit';
+  document.getElementById('form-btns').innerHTML = '<button class="btn btn-primary" onclick="addProduct()">✦ Ajouter au stock</button>';
+  render();
+}
+
+function clearForm() {
+  ['f-nom','f-prix','f-stock','f-four','f-desc'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('f-img').value = '📦';
+  document.getElementById('f-cat').selectedIndex = 0;
+}
+
+function filterProducts(q) {
+  const filtered = products.filter(p =>
+    p.nom.toLowerCase().includes(q.toLowerCase()) ||
+    p.categorie.toLowerCase().includes(q.toLowerCase()) ||
+    p.fournisseur.toLowerCase().includes(q.toLowerCase()) ||
+    p.id.toLowerCase().includes(q.toLowerCase())
+  );
+  renderTable(filtered);
+}
+
+function runXpath() {
+  const expr = document.getElementById('xpath-in').value.trim();
+  const res = xpathEngine(expr);
+  const el = document.getElementById('xpath-result');
+  el.style.display = 'block';
+  el.textContent = res;
+}
+
+function xpathEngine(expr) {
+  const data = products;
+  try {
+    if (expr === '//product' || expr === '/products/product') return data.map(p => serializeProduct(p)).join('\n');
+
+    let m;
+    m = expr.match(/\/\/product\[@id=['"](.+)['"]\]/);
+    if (m) { const r = data.filter(p => p.id === m[1]); return r.length ? r.map(serializeProduct).join('\n') : '(aucun résultat)'; }
+
+    m = expr.match(/\/\/product\[contains\(nom,\s*['"](.+)['"]\)\]/i);
+    if (m) { const r = data.filter(p => p.nom.toLowerCase().includes(m[1].toLowerCase())); return r.length ? r.map(serializeProduct).join('\n') : '(aucun résultat)'; }
+
+    m = expr.match(/\/\/product\[prix\s*([<>=!]+)\s*(\d+)\]/);
+    if (m) { const op=m[1],v=parseFloat(m[2]); const r=data.filter(p=>{const pv=parseFloat(p.prix);return op==='>'?pv>v:op==='<'?pv<v:op==='>='?pv>=v:op==='<='?pv<=v:op==='='||op==='=='?pv===v:false}); return r.length?r.map(serializeProduct).join('\n'):'(aucun résultat)'; }
+
+    m = expr.match(/\/\/product\[stock\s*([<>=!]+)\s*(\d+)\]/);
+    if (m) { const op=m[1],v=parseInt(m[2]); const r=data.filter(p=>{const sv=parseInt(p.stock);return op==='>'?sv>v:op==='<'?sv<v:op==='>='?sv>=v:op==='<='?sv<=v:sv===v}); return r.length?r.map(serializeProduct).join('\n'):'(aucun résultat)'; }
+
+    m = expr.match(/\/\/product\[categorie\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r = data.filter(p => p.categorie.toLowerCase() === m[1].toLowerCase()); return r.length ? r.map(serializeProduct).join('\n') : '(aucun résultat)'; }
+
+    m = expr.match(/\/\/product\[fournisseur\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r = data.filter(p => p.fournisseur.toLowerCase() === m[1].toLowerCase()); return r.length ? r.map(serializeProduct).join('\n') : '(aucun résultat)'; }
+
+    m = expr.match(/count\(\/\/product\)/i);
+    if (m) return `count(//product) = ${data.length}`;
+
+    m = expr.match(/sum\(\/\/product\/prix\)/i);
+    if (m) return `sum(//product/prix) = ${data.reduce((a,p)=>a+parseFloat(p.prix||0),0).toFixed(2)} DA`;
+
+    m = expr.match(/sum\(\/\/product\/stock\)/i);
+    if (m) return `sum(//product/stock) = ${data.reduce((a,p)=>a+parseInt(p.stock||0),0)} unités`;
+
+    m = expr.match(/\/\/product\/(\w+)/);
+    if (m) { const field=m[1]; return data.map(p=>`<${field}>${p[field]||''}</${field}>`).join('\n') || '(aucun résultat)'; }
+
+    return `⚠ Expression non reconnue.\n\nExpressions supportées:\n  //product\n  //product[@id='P001']\n  //product[prix > 20000]\n  //product[stock < 10]\n  //product[categorie='Électronique']\n  //product[contains(nom,'Sony')]\n  count(//product)\n  sum(//product/prix)\n  sum(//product/stock)`;
+  } catch(e) { return 'Erreur: ' + e.message; }
+}
+
+function serializeProduct(p) {
+  return `<product id="${p.id}">\n  <nom>${p.nom}</nom>\n  <categorie>${p.categorie}</categorie>\n  <prix>${p.prix}</prix>\n  <stock>${p.stock}</stock>\n  <fournisseur>${p.fournisseur}</fournisseur>\n</product>`;
+}
+
+function copyXML(which) {
+  navigator.clipboard.writeText(which==='c' ? toClientsXML() : toXML());
+  toast('XML copié dans le presse-papier');
+}
+
+function downloadXML(which) {
+  const isClients = which === 'clients';
+  const blob = new Blob([isClients ? toClientsXML() : toXML()], {type:'application/xml'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = isClients ? 'clients.xml' : 'products.xml'; a.click();
+  toast((isClients?'clients':'products') + '.xml téléchargé');
+}
+
+// ============ TAB SWITCHING ============
+function switchAdminTab(name) {
+  ['products','clients','xmlview'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? 'block' : 'none';
+    document.getElementById('tab-'+t+'-btn').classList.toggle('active', t===name);
+  });
+  if (name==='clients') renderClientsSection();
+  if (name==='xmlview') {
+    document.getElementById('xml-view').textContent = toXML();
+    document.getElementById('xml-clients-view').textContent = toClientsXML();
+  }
+}
+
+// ============ CLIENT MANAGEMENT ============
+let clients = [];
+let editClientId = null;
+
+function hashPass(p) {
+  let h = 0;
+  for (let i=0;i<p.length;i++) h = Math.imul(31,h)+p.charCodeAt(i)|0;
+  return Math.abs(h).toString(16).padStart(8,'0');
+}
+
+function uidC() { return 'C'+String(Date.now()).slice(-4)+Math.floor(Math.random()*100); }
+
+function loadClients() {
+  if (!localStorage.getItem('clients_xml')) {
+    localStorage.setItem('clients_xml', JSON.stringify(defaultClients()));
+  }
+  try { clients = JSON.parse(localStorage.getItem('clients_xml')); }
+  catch(e) { clients = defaultClients(); }
+}
+
+function getClientsLive() {
+  try { return JSON.parse(localStorage.getItem('clients_xml')) || defaultClients(); }
+  catch(e) { return defaultClients(); }
+}
+
+function defaultClients() {
+  return [
+    {id:"C001",nom:"Karim Cherif",email:"karim.cherif1@email.com",password:"4889ba9b",tel:"0556197251",ville:"Batna",type:"Particulier",dateInscription:"2024-07-02"},
+    {id:"C002",nom:"Imane Ouali",email:"imane.ouali2@email.com",password:"4889ba9b",tel:"0552865179",ville:"Tlemcen",type:"Particulier",dateInscription:"2024-03-04"},
+    {id:"C003",nom:"Houda Boumediene",email:"houda.boumediene3@email.com",password:"4889ba9b",tel:"0585407419",ville:"Skikda",type:"Particulier",dateInscription:"2024-11-12"},
+    {id:"C004",nom:"Samira Larbi",email:"samira.larbi4@email.com",password:"4889ba9b",tel:"0562838797",ville:"Oran",type:"Particulier",dateInscription:"2024-12-04"},
+    {id:"C005",nom:"Bilal Boumediene",email:"bilal.boumediene5@email.com",password:"4889ba9b",tel:"0564205907",ville:"Batna",type:"Particulier",dateInscription:"2024-08-20"},
+    {id:"C006",nom:"Samira Ferhat",email:"samira.ferhat6@email.com",password:"4889ba9b",tel:"0573472528",ville:"Annaba",type:"Particulier",dateInscription:"2024-05-16"},
+    {id:"C007",nom:"Meriem Boumediene",email:"meriem.boumediene7@email.com",password:"4889ba9b",tel:"0588765822",ville:"Constantine",type:"Particulier",dateInscription:"2025-01-08"},
+    {id:"C008",nom:"Sofiane Zerrouk",email:"sofiane.zerrouk8@email.com",password:"4889ba9b",tel:"0567771088",ville:"Jijel",type:"Particulier",dateInscription:"2024-04-22"},
+    {id:"C009",nom:"Sana Khelifi",email:"sana.khelifi9@email.com",password:"4889ba9b",tel:"0564961722",ville:"Alger",type:"Particulier",dateInscription:"2024-07-24"},
+    {id:"C010",nom:"Karim Larbi",email:"karim.larbi10@email.com",password:"4889ba9b",tel:"0595429963",ville:"Annaba",type:"Particulier",dateInscription:"2024-09-12"},
+    {id:"C011",nom:"Samir Boudali",email:"samir.boudali11@email.com",password:"4889ba9b",tel:"0559377746",ville:"Constantine",type:"Particulier",dateInscription:"2025-01-16"},
+    {id:"C012",nom:"Fatima Larbi",email:"fatima.larbi12@email.com",password:"4889ba9b",tel:"0577711878",ville:"Batna",type:"Particulier",dateInscription:"2024-04-22"},
+    {id:"C013",nom:"Yasmine Messaoud",email:"yasmine.messaoud13@email.com",password:"4889ba9b",tel:"0581195325",ville:"Mostaganem",type:"Particulier",dateInscription:"2024-02-26"},
+    {id:"C014",nom:"Yacine Aouati",email:"yacine.aouati14@email.com",password:"4889ba9b",tel:"0588166613",ville:"Batna",type:"Particulier",dateInscription:"2024-11-01"},
+    {id:"C015",nom:"Rania Ouali",email:"rania.ouali15@email.com",password:"4889ba9b",tel:"0585112038",ville:"Tizi Ouzou",type:"Particulier",dateInscription:"2024-12-15"},
+    {id:"C016",nom:"Lyna Ouali",email:"lyna.ouali16@email.com",password:"4889ba9b",tel:"0599772097",ville:"S\u00e9tif",type:"Particulier",dateInscription:"2024-05-30"},
+    {id:"C017",nom:"Sofiane Benali",email:"sofiane.benali17@email.com",password:"4889ba9b",tel:"0596854639",ville:"Blida",type:"Particulier",dateInscription:"2025-01-25"},
+    {id:"C018",nom:"Samir Hadj",email:"samir.hadj18@email.com",password:"4889ba9b",tel:"0590412942",ville:"Skikda",type:"Particulier",dateInscription:"2024-09-16"},
+    {id:"C019",nom:"Yasmine Mansouri",email:"yasmine.mansouri19@email.com",password:"4889ba9b",tel:"0598269396",ville:"B\u00e9ja\u00efa",type:"Particulier",dateInscription:"2024-01-01"},
+    {id:"C020",nom:"Leila Benali",email:"leila.benali20@email.com",password:"4889ba9b",tel:"0557480612",ville:"El Oued",type:"Particulier",dateInscription:"2024-05-02"},
+    {id:"C021",nom:"Samir Larbi",email:"samir.larbi21@email.com",password:"4889ba9b",tel:"0555189814",ville:"Jijel",type:"VIP",dateInscription:"2024-02-05"},
+    {id:"C022",nom:"Rania Saadi",email:"rania.saadi22@email.com",password:"4889ba9b",tel:"0558791798",ville:"Tlemcen",type:"VIP",dateInscription:"2024-03-25"},
+    {id:"C023",nom:"Walid Tebib",email:"walid.tebib23@email.com",password:"4889ba9b",tel:"0577322086",ville:"El Oued",type:"VIP",dateInscription:"2025-01-21"},
+    {id:"C024",nom:"Nadia Rahmani",email:"nadia.rahmani24@email.com",password:"4889ba9b",tel:"0575804314",ville:"Tizi Ouzou",type:"VIP",dateInscription:"2024-08-12"},
+    {id:"C025",nom:"Leila Hadj",email:"leila.hadj25@email.com",password:"4889ba9b",tel:"0565335612",ville:"Oran",type:"VIP",dateInscription:"2024-01-11"},
+    {id:"C026",nom:"Nadia Larbi",email:"nadia.larbi26@email.com",password:"4889ba9b",tel:"0564107540",ville:"Oran",type:"VIP",dateInscription:"2024-01-31"},
+    {id:"C027",nom:"Samir Khelifi",email:"samir.khelifi27@email.com",password:"4889ba9b",tel:"0571174299",ville:"B\u00e9ja\u00efa",type:"VIP",dateInscription:"2024-05-22"},
+    {id:"C028",nom:"Nadia Guerfi",email:"nadia.guerfi28@email.com",password:"4889ba9b",tel:"0558858490",ville:"El Oued",type:"VIP",dateInscription:"2024-10-22"},
+    {id:"C029",nom:"Nassim Hamidi",email:"nassim.hamidi29@email.com",password:"4889ba9b",tel:"0576299659",ville:"Oran",type:"Entreprise",dateInscription:"2024-12-03"},
+    {id:"C030",nom:"Riad Aouati",email:"riad.aouati30@email.com",password:"4889ba9b",tel:"0579864491",ville:"Alger",type:"Entreprise",dateInscription:"2024-11-30"},
+    {id:"C031",nom:"Amira Khelifi",email:"amira.khelifi31@email.com",password:"4889ba9b",tel:"0575863587",ville:"S\u00e9tif",type:"Entreprise",dateInscription:"2024-05-07"},
+    {id:"C032",nom:"Hamza Boudali",email:"hamza.boudali32@email.com",password:"4889ba9b",tel:"0558542374",ville:"Constantine",type:"Entreprise",dateInscription:"2024-08-24"},
+    {id:"C033",nom:"Samir Boumediene",email:"samir.boumediene33@email.com",password:"4889ba9b",tel:"0578947272",ville:"Skikda",type:"Entreprise",dateInscription:"2024-02-20"},
+    {id:"C034",nom:"Hamza Benali",email:"hamza.benali34@email.com",password:"4889ba9b",tel:"0555890170",ville:"Skikda",type:"Entreprise",dateInscription:"2024-03-26"},
+    {id:"C035",nom:"Sofiane Meziane",email:"sofiane.meziane35@email.com",password:"4889ba9b",tel:"0575161483",ville:"Constantine",type:"Entreprise",dateInscription:"2024-01-02"},
+    {id:"C036",nom:"Fatima Boudali",email:"fatima.boudali36@email.com",password:"4889ba9b",tel:"0568543555",ville:"Jijel",type:"Grossiste",dateInscription:"2024-12-04"},
+    {id:"C037",nom:"Yasmine Meziane",email:"yasmine.meziane37@email.com",password:"4889ba9b",tel:"0568328275",ville:"Alger",type:"Grossiste",dateInscription:"2025-01-11"},
+    {id:"C038",nom:"Dania Cherif",email:"dania.cherif38@email.com",password:"4889ba9b",tel:"0553152578",ville:"Biskra",type:"Grossiste",dateInscription:"2024-09-14"},
+    {id:"C039",nom:"Rania Ferhat",email:"rania.ferhat39@email.com",password:"4889ba9b",tel:"0553632496",ville:"Oran",type:"Grossiste",dateInscription:"2024-02-05"},
+    {id:"C040",nom:"Meriem Bensalem",email:"meriem.bensalem40@email.com",password:"4889ba9b",tel:"0575225710",ville:"El Oued",type:"Grossiste",dateInscription:"2024-05-06"}
+  ];
+}
+
+function saveClients() { localStorage.setItem('clients_xml', JSON.stringify(clients)); }
+
+function addClient() {
+  const nom = document.getElementById('cf-nom').value.trim();
+  const email = document.getElementById('cf-email').value.trim();
+  const tel = document.getElementById('cf-tel').value.trim();
+  const ville = document.getElementById('cf-ville').value.trim();
+  const type = document.getElementById('cf-type').value;
+  const pass = document.getElementById('cf-pass').value;
+  const msgEl = document.getElementById('cli-form-msg');
+  if (!nom || !email) { msgEl.innerHTML='<div style="padding:8px 12px;background:rgba(255,107,107,0.1);color:var(--danger);border:1px solid rgba(255,107,107,0.2);border-radius:8px;font-size:12px;margin-bottom:8px">Nom et email obligatoires</div>'; return; }
+  if (!editClientId && clients.find(c=>c.email.toLowerCase()===email.toLowerCase())) {
+    msgEl.innerHTML='<div style="padding:8px 12px;background:rgba(255,107,107,0.1);color:var(--danger);border:1px solid rgba(255,107,107,0.2);border-radius:8px;font-size:12px;margin-bottom:8px">Email déjà utilisé</div>'; return;
+  }
+  const c = {
+    id: editClientId || uidC(), nom, email,
+    password: pass ? hashPass(pass) : (editClientId ? clients.find(x=>x.id===editClientId).password : hashPass('password123')),
+    tel: tel||'—', ville: ville||'—', type,
+    dateInscription: editClientId ? clients.find(x=>x.id===editClientId).dateInscription : new Date().toISOString().split('T')[0]
+  };
+  if (editClientId) {
+    const idx = clients.findIndex(x=>x.id===editClientId);
+    clients[idx] = c;
+    editClientId = null;
+    document.getElementById('cli-form-title').textContent = 'Ajouter un client';
+    document.getElementById('cli-form-btns').innerHTML = '<button class="btn btn-primary" onclick="addClient()">✦ Créer le compte client</button>';
+    toast('Client modifié — ' + c.nom);
+  } else {
+    clients.push(c);
+    toast('Client créé — ' + c.nom + ' / MDP: ' + (pass||'password123'));
+  }
+  msgEl.innerHTML='';
+  clearClientForm();
+  saveClients();
+  renderClientsSection();
+}
+
+function deleteClient(id) {
+  clients = clients.filter(c=>c.id!==id);
+  saveClients(); renderClientsSection();
+  toast('Client supprimé','error');
+}
+
+function startEditClient(id) {
+  const c = clients.find(x=>x.id===id);
+  if (!c) return;
+  editClientId = id;
+  document.getElementById('cf-nom').value = c.nom;
+  document.getElementById('cf-email').value = c.email;
+  document.getElementById('cf-tel').value = c.tel==='—'?'':c.tel;
+  document.getElementById('cf-ville').value = c.ville==='—'?'':c.ville;
+  document.getElementById('cf-type').value = c.type;
+  document.getElementById('cf-pass').value = '';
+  document.getElementById('cli-form-title').textContent = 'Modifier client — ' + c.id;
+  document.getElementById('cli-form-btns').innerHTML = `
+    <button class="btn btn-primary" onclick="addClient()">💾 Enregistrer</button>
+    <button class="btn btn-ghost" onclick="cancelEditClient()">✕ Annuler</button>
+  `;
+}
+
+function cancelEditClient() {
+  editClientId=null; clearClientForm();
+  document.getElementById('cli-form-title').textContent='Ajouter un client';
+  document.getElementById('cli-form-btns').innerHTML='<button class="btn btn-primary" onclick="addClient()">✦ Créer le compte client</button>';
+}
+
+function clearClientForm() {
+  ['cf-nom','cf-email','cf-tel','cf-ville','cf-pass'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cf-type').selectedIndex=0;
+}
+
+function saveClients() {
+  localStorage.setItem('clients_xml', JSON.stringify(clients));
+  // keep in-memory array in sync
+  // clients is already the modified array
+}
+
+function renderClientsSection() {
+  // Always pull latest from storage (clients.html may have added new ones)
+  clients = getClientsLive();
+  const total=clients.length;
+  const vip=clients.filter(c=>c.type==='VIP').length;
+  const ent=clients.filter(c=>c.type==='Entreprise').length;
+  document.getElementById('client-stats-section').innerHTML=`
+    <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num">${total}</div><div class="stat-label">Total clients</div></div>
+    <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-num" style="color:var(--gold)">${vip}</div><div class="stat-label">VIP</div></div>
+    <div class="stat-card"><div class="stat-icon">🏢</div><div class="stat-num" style="color:var(--accent2)">${ent}</div><div class="stat-label">Entreprises</div></div>
+    <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-num">${clients.filter(c=>c.dateInscription>=new Date().getFullYear()+'-01-01').length}</div><div class="stat-label">Cette année</div></div>
+  `;
+  renderClientsTable(clients);
+}
+
+function renderClientsTable(data) {
+  const TYPE_C={'VIP':'b-gold','Entreprise':'b-purple','Particulier':'b-blue','Grossiste':'b-green'};
+  const tbody=document.getElementById('clients-table');
+  if(!data.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted)">Aucun client</td></tr>';return;}
+  tbody.innerHTML=data.map(c=>`
+    <tr class="${editClientId===c.id?'editing-row':''}">
+      <td><span class="badge b-blue">${c.id}</span></td>
+      <td><strong style="font-family:'Syne',sans-serif">${c.nom}</strong></td>
+      <td style="color:var(--muted);font-size:12px">${c.email}</td>
+      <td style="color:var(--muted)">${c.tel}</td>
+      <td style="color:var(--muted)">${c.ville}</td>
+      <td>
+        <select onchange="changeClientType('${c.id}',this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;outline:none">
+          ${['Particulier','VIP','Entreprise','Grossiste'].map(t=>`<option ${c.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </td>
+      <td style="color:var(--muted);font-size:11px">${c.dateInscription}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-warn btn-sm" onclick="startEditClient('${c.id}')">✏</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteClient('${c.id}')">✕</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function changeClientType(id,type){
+  const idx=clients.findIndex(c=>c.id===id);
+  clients[idx].type=type; saveClients(); renderClientsSection();
+  toast('Type mis à jour — '+type);
+}
+
+function filterClients(q){
+  const filtered=clients.filter(c=>
+    c.nom.toLowerCase().includes(q.toLowerCase())||
+    c.email.toLowerCase().includes(q.toLowerCase())||
+    c.ville.toLowerCase().includes(q.toLowerCase())||
+    c.id.toLowerCase().includes(q.toLowerCase())
+  );
+  renderClientsTable(filtered);
+}
+
+function runClientXpath(){
+  const expr=document.getElementById('cli-xpath-in').value.trim();
+  const res=clientXpathEngine(expr);
+  const el=document.getElementById('cli-xpath-result');
+  el.style.display='block'; el.textContent=res;
+}
+
+function clientXpathEngine(expr){
+  const data=clients;
+  try{
+    if(expr==='//client'||expr==='/clients/client') return data.map(serializeClient).join('\n');
+    let m;
+    m=expr.match(/\/\/client\[@id=['"](.+)['"]\]/);
+    if(m){const r=data.filter(c=>c.id===m[1]);return r.length?r.map(serializeClient).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[contains\(nom,\s*['"](.+)['"]\)\]/i);
+    if(m){const r=data.filter(c=>c.nom.toLowerCase().includes(m[1].toLowerCase()));return r.length?r.map(serializeClient).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[ville\s*=\s*['"](.+)['"]\]/i);
+    if(m){const r=data.filter(c=>c.ville.toLowerCase()===m[1].toLowerCase());return r.length?r.map(serializeClient).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[type\s*=\s*['"](.+)['"]\]/i);
+    if(m){const r=data.filter(c=>c.type.toLowerCase()===m[1].toLowerCase());return r.length?r.map(serializeClient).join('\n'):'(aucun résultat)';}
+    m=expr.match(/count\(\/\/client\)/i);
+    if(m) return `count(//client) = ${data.length}`;
+    m=expr.match(/\/\/client\/(\w+)/);
+    if(m){const f=m[1];return data.map(c=>`<${f}>${c[f]||''}</${f}>`).join('\n');}
+    return '⚠ Expression non reconnue.\nExemples: //client | //client[type=\'VIP\'] | //client[ville=\'Alger\'] | count(//client)';
+  }catch(e){return 'Erreur: '+e.message;}
+}
+
+function serializeClient(c){
+  return `<client id="${c.id}">\n  <nom>${c.nom}</nom>\n  <email>${c.email}</email>\n  <tel>${c.tel}</tel>\n  <ville>${c.ville}</ville>\n  <type>${c.type}</type>\n  <dateInscription>${c.dateInscription}</dateInscription>\n</client>`;
+}
+
+function toClientsXML(){
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n<clients>\n';
+  clients.forEach(c=>{
+    x+=`  <client id="${xe(c.id)}">\n    <nom>${xe(c.nom)}</nom>\n    <email>${xe(c.email)}</email>\n    <password>${xe(c.password)}</password>\n    <tel>${xe(c.tel)}</tel>\n    <ville>${xe(c.ville)}</ville>\n    <type>${xe(c.type)}</type>\n    <dateInscription>${xe(c.dateInscription)}</dateInscription>\n  </client>\n`;
+  });
+  x+='</clients>';
+  return x;
+}
+
+loadClients();
+loadFromStorage();
+render();
+</script>
+</body>
+</html>

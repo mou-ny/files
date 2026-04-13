@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ShopX — Espace Client</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06080f;--surf:#0d1020;--surf2:#141826;--bord:rgba(167,139,250,.12);--acc:#a78bfa;--acc2:#f472b6;--gold:#fbbf24;--danger:#f87171;--ok:#34d399;--txt:#e8eaf5;--muted:#6b7090;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 80% 60% at 50% -20%,rgba(167,139,250,.07),transparent),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(244,114,182,.05),transparent);}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0;}
+.orb1{width:600px;height:600px;top:-200px;right:-200px;background:radial-gradient(circle,rgba(167,139,250,.15),transparent);}
+.orb2{width:400px;height:400px;bottom:-150px;left:-100px;background:radial-gradient(circle,rgba(244,114,182,.1),transparent);}
+
+/* HEADER */
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 2.5rem;border-bottom:1px solid var(--bord);background:rgba(6,8,15,.85);backdrop-filter:blur(20px);}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 20px rgba(167,139,250,.35);}
+.logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-.02em;}
+.logo-text span{color:var(--acc);}
+.nav-links{display:flex;gap:8px;}
+.nav-link{padding:7px 16px;border-radius:8px;font-size:12px;color:var(--muted);text-decoration:none;font-family:'DM Mono',monospace;border:1px solid transparent;transition:all .2s;}
+.nav-link:hover{color:var(--txt);border-color:var(--bord);background:var(--surf);}
+.nav-link.active{color:var(--acc);border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.08);}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bord);border-radius:20px;padding:5px 14px 5px 8px;font-size:12px;}
+.user-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+
+/* AUTH */
+.auth-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow-y:auto;}
+.auth-card{background:var(--surf);border:1px solid var(--bord);border-radius:24px;padding:2.5rem 2rem;width:100%;max-width:420px;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(167,139,250,.12);animation:popIn .4s cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes popIn{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:none}}
+.auth-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));}
+.auth-title{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;margin-bottom:.3rem;}
+.auth-sub{font-size:12px;color:var(--muted);margin-bottom:1.8rem;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+.field input,.field select{width:100%;background:var(--surf2);border:1px solid var(--bord);border-radius:10px;color:var(--txt);font-family:'DM Mono',monospace;font-size:13px;padding:11px 14px;outline:none;transition:all .2s;}
+.field input:focus,.field select:focus{border-color:rgba(167,139,250,.5);box-shadow:0 0 0 3px rgba(167,139,250,.08);}
+.btn-full{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px;border-radius:12px;font-size:14px;font-family:'DM Mono',monospace;cursor:pointer;border:none;font-weight:500;transition:all .2s;margin-top:6px;}
+.btn-acc{background:linear-gradient(135deg,var(--acc),#7c3aed);color:#fff;box-shadow:0 4px 20px rgba(167,139,250,.3);}
+.btn-acc:hover{transform:translateY(-1px);box-shadow:0 6px 25px rgba(167,139,250,.4);}
+.btn-out{background:transparent;color:var(--acc);border:1px solid rgba(167,139,250,.3);}
+.btn-out:hover{background:rgba(167,139,250,.08);}
+.switch-lnk{text-align:center;margin-top:1.2rem;font-size:12px;color:var(--muted);}
+.switch-lnk a{color:var(--acc);cursor:pointer;text-decoration:none;}
+
+/* MAIN APP */
+.app{display:none;}
+main{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:2rem;}
+.page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;letter-spacing:-.03em;margin-bottom:.2rem;}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:2rem;}
+
+/* TABS */
+.tab-bar{display:flex;gap:4px;background:var(--surf);border:1px solid var(--bord);border-radius:14px;padding:5px;margin-bottom:2rem;width:fit-content;}
+.tab-btn{padding:9px 22px;border-radius:10px;font-size:13px;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--muted);font-family:'DM Mono',monospace;transition:all .2s;}
+.tab-btn.active{background:rgba(167,139,250,.15);color:var(--acc);border-color:rgba(167,139,250,.25);}
+.tab-btn:hover:not(.active){color:var(--txt);}
+.panel{display:none;animation:fadeIn .3s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* GLASS CARD */
+.glass{background:var(--surf);border:1px solid var(--bord);border-radius:20px;padding:1.6rem;margin-bottom:1.5rem;}
+
+/* SHOP GRID */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.prod-card{background:var(--surf2);border:1px solid var(--bord);border-radius:18px;padding:1.2rem;transition:all .25s;position:relative;}
+.prod-card:hover{transform:translateY(-3px);border-color:rgba(167,139,250,.3);box-shadow:0 10px 40px rgba(167,139,250,.1);}
+.prod-emoji{font-size:2.2rem;margin-bottom:10px;}
+.prod-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:4px;}
+.prod-desc{font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+.prod-price{font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:3px;}
+.prod-stock{font-size:11px;color:var(--muted);margin-bottom:12px;}
+.prod-stock.low{color:var(--danger);}
+.qty-row{display:flex;gap:8px;align-items:center;}
+.qty-row input{width:55px;background:var(--surf);border:1px solid var(--bord);border-radius:8px;color:var(--txt);font-family:'DM Mono',monospace;font-size:13px;padding:7px 8px;outline:none;text-align:center;}
+.buy-btn{flex:1;padding:8px;border-radius:8px;font-size:12px;font-family:'DM Mono',monospace;cursor:pointer;border:none;background:linear-gradient(135deg,var(--acc),#7c3aed);color:#fff;font-weight:500;transition:all .2s;}
+.buy-btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(167,139,250,.35);}
+.buy-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;}
+.b-cat{background:rgba(167,139,250,.1);color:var(--acc);border:1px solid rgba(167,139,250,.2);margin-bottom:8px;display:inline-block;}
+.b-blue{background:rgba(96,165,250,.1);color:#60a5fa;border:1px solid rgba(96,165,250,.2);}
+.b-gold{background:rgba(251,191,36,.1);color:var(--gold);border:1px solid rgba(251,191,36,.2);}
+.b-green{background:rgba(52,211,153,.1);color:var(--ok);border:1px solid rgba(52,211,153,.2);}
+.b-red{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2);}
+.b-purple{background:rgba(167,139,250,.1);color:var(--acc);border:1px solid rgba(167,139,250,.2);}
+
+/* CAT FILTER */
+.cat-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.5rem;}
+.cat-pill{padding:6px 16px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--bord);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;transition:all .2s;}
+.cat-pill.active{background:rgba(167,139,250,.15);color:var(--acc);border-color:rgba(167,139,250,.3);}
+.cat-pill:hover:not(.active){color:var(--txt);}
+
+/* STATS ROW */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem;}
+.stat-c{background:var(--surf2);border-radius:14px;padding:1rem 1.2rem;text-align:center;}
+.stat-n{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;}
+.stat-l{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* PROFILE */
+.prof-head{display:flex;align-items:center;gap:1.5rem;padding:1.5rem;background:var(--surf2);border-radius:16px;margin-bottom:1.5rem;}
+.prof-av{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:#fff;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.info-item{background:var(--surf2);border-radius:12px;padding:12px 14px;}
+.info-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.info-val{font-size:14px;font-weight:500;}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:10px 14px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--bord);}
+td{padding:12px 14px;font-size:13px;border-bottom:1px solid rgba(167,139,250,.05);vertical-align:middle;}
+tbody tr:hover td{background:rgba(167,139,250,.03);}
+tbody tr:last-child td{border-bottom:none;}
+
+/* ADMIN TABLE BTNS */
+.btn-sm{padding:5px 12px;border-radius:7px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;border:1px solid var(--bord);background:transparent;color:var(--muted);transition:all .2s;}
+.btn-sm:hover{color:var(--txt);}
+.btn-sm.warn{color:var(--gold);border-color:rgba(251,191,36,.3);}
+.btn-sm.warn:hover{background:rgba(251,191,36,.08);}
+.btn-sm.danger{color:var(--danger);border-color:rgba(248,113,113,.3);}
+.btn-sm.danger:hover{background:rgba(248,113,113,.08);}
+.btn-sm.primary{color:var(--acc);border-color:rgba(167,139,250,.3);}
+.btn-sm.primary:hover{background:rgba(167,139,250,.08);}
+
+/* XPATH */
+.xpath-bar{display:flex;gap:10px;}
+.xpath-bar input{flex:1;background:var(--surf2);border:1px solid var(--bord);border-radius:10px;color:var(--txt);font-family:'DM Mono',monospace;font-size:13px;padding:10px 14px;outline:none;}
+.xpath-bar input:focus{border-color:rgba(167,139,250,.4);}
+.xpath-res{margin-top:10px;padding:14px;background:rgba(0,0,0,.4);border:1px solid var(--bord);border-radius:10px;font-size:11px;color:#c4b5fd;white-space:pre-wrap;font-family:'DM Mono',monospace;max-height:140px;overflow-y:auto;line-height:1.7;display:none;}
+.xpath-hint{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.9;}
+
+/* SECTION TITLE */
+.sec-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;display:flex;align-items:center;gap:8px;margin-bottom:1rem;}
+.sec-title::before{content:'';width:3px;height:18px;background:var(--acc);border-radius:2px;}
+
+/* SEARCH */
+.search-box{background:var(--surf2);border:1px solid var(--bord);border-radius:10px;color:var(--txt);font-family:'DM Mono',monospace;font-size:12px;padding:8px 14px;outline:none;width:220px;}
+.search-box:focus{border-color:rgba(167,139,250,.4);}
+
+/* TOAST */
+#toast{position:fixed;bottom:2rem;right:2rem;z-index:9999;padding:12px 20px;border-radius:12px;font-size:13px;backdrop-filter:blur(10px);transform:translateY(100px);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);border:1px solid;min-width:260px;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.ok{background:rgba(52,211,153,.15);color:var(--ok);border-color:rgba(52,211,153,.3);}
+#toast.err{background:rgba(248,113,113,.15);color:var(--danger);border-color:rgba(248,113,113,.3);}
+
+/* MSG */
+.msg-ok{padding:8px 14px;border-radius:10px;font-size:12px;background:rgba(52,211,153,.1);color:var(--ok);border:1px solid rgba(52,211,153,.25);margin-bottom:10px;}
+.msg-err{padding:8px 14px;border-radius:10px;font-size:12px;background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.25);margin-bottom:10px;}
+
+/* XML pre */
+.xml-pre{background:rgba(0,0,0,.4);border:1px solid var(--bord);border-radius:10px;padding:14px;font-size:11px;color:#c4b5fd;overflow:auto;max-height:200px;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+
+<!-- LOGIN SCREEN -->
+<div class="auth-screen" id="screen-login">
+  <div class="auth-card">
+    <div style="text-align:center;font-size:2.5rem;margin-bottom:1rem">🛍️</div>
+    <div class="auth-title">Bon retour !</div>
+    <div class="auth-sub">Connectez-vous à votre compte ShopX</div>
+    <div id="login-msg"></div>
+    <div class="field"><label>Email</label><input id="l-email" type="email" placeholder="votre@email.com"></div>
+    <div class="field"><label>Mot de passe</label><input id="l-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"></div>
+    <button class="btn-full btn-acc" onclick="login()">✦ Se connecter</button>
+    <div class="switch-lnk">Pas encore de compte ? <a onclick="showScreen('register')">Créer un compte</a></div>
+  </div>
+</div>
+
+<!-- REGISTER SCREEN -->
+<div class="auth-screen" id="screen-register" style="display:none">
+  <div class="auth-card">
+    <div style="text-align:center;font-size:2.5rem;margin-bottom:1rem">✨</div>
+    <div class="auth-title">Créer un compte</div>
+    <div class="auth-sub">Rejoignez ShopX — clients.xml</div>
+    <div id="reg-msg"></div>
+    <div class="field"><label>Nom complet</label><input id="r-nom" placeholder="Votre nom complet"></div>
+    <div class="field"><label>Email</label><input id="r-email" type="email" placeholder="votre@email.com"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label>Téléphone</label><input id="r-tel" placeholder="0555..."></div>
+      <div class="field"><label>Ville</label><input id="r-ville" placeholder="Alger..."></div>
+    </div>
+    <div class="field"><label>Mot de passe</label><input id="r-pass" type="password" placeholder="••••••••"></div>
+    <div class="field"><label>Confirmer le mot de passe</label><input id="r-pass2" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')register()"></div>
+    <button class="btn-full btn-acc" onclick="register()">✦ Créer mon compte</button>
+    <div class="switch-lnk">Déjà inscrit ? <a onclick="showScreen('login')">Se connecter</a></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="main-app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🛍️</div>
+      <div class="logo-text">Shop<span>X</span></div>
+    </div>
+    <nav class="nav-links">
+      <a href="products.html" class="nav-link">📦 Admin</a>
+      <a href="clients.html" class="nav-link active">👥 Clients</a>
+      <a href="sales.html" class="nav-link">💰 Ventes</a>
+    </nav>
+    <div class="user-pill">
+      <div class="user-av" id="user-av">?</div>
+      <span id="user-name-disp">—</span>
+      <button onclick="logout()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;margin-left:6px">✕</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-title" id="page-hello">Bienvenue !</div>
+    <div class="page-sub">clients.xml — Espace client</div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('shop')">🛒 Boutique</button>
+      <button class="tab-btn" onclick="switchTab('orders')">📋 Mes commandes</button>
+      <button class="tab-btn" onclick="switchTab('profile')">👤 Mon profil</button>
+      <button class="tab-btn" onclick="switchTab('admin')">⚙ Gestion clients</button>
+    </div>
+
+    <!-- SHOP -->
+    <div class="panel active" id="tab-shop">
+      <div id="cat-filter-bar" class="cat-filter"></div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="panel" id="tab-orders">
+      <div class="stat-row" id="order-stats"></div>
+      <div class="glass">
+        <div class="sec-title">Mes achats</div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>ID</th><th>Produit</th><th>Qté</th><th>Montant</th><th>Date</th><th>Statut</th></tr></thead>
+          <tbody id="orders-table"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="panel" id="tab-profile">
+      <div class="glass" id="profile-card"></div>
+      <div class="glass">
+        <div class="sec-title">Modifier mon profil</div>
+        <div id="edit-msg"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field"><label>Nom</label><input id="e-nom"></div>
+          <div class="field"><label>Téléphone</label><input id="e-tel"></div>
+          <div class="field"><label>Ville</label><input id="e-ville"></div>
+          <div class="field"><label>Nouveau mot de passe</label><input id="e-pass" type="password" placeholder="Laisser vide pour ne pas changer"></div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn-full btn-acc" style="width:auto;padding:10px 28px" onclick="saveProfile()">💾 Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="panel" id="tab-admin">
+      <div class="glass">
+        <div class="sec-title">XPath / XQuery — Clients</div>
+        <div class="xpath-bar">
+          <input id="xpath-in" placeholder="Ex: //client[ville='Alger']  |  //client[type='VIP']  |  count(//client)">
+          <button class="btn-sm primary" onclick="runXpath()">⚡ Exécuter</button>
+          <button class="btn-sm" onclick="document.getElementById('xpath-res').style.display='none'">✕</button>
+        </div>
+        <div class="xpath-hint">
+          <code style="color:var(--acc)">//client</code> &nbsp;|&nbsp;
+          <code style="color:var(--acc)">//client[type='VIP']</code> &nbsp;|&nbsp;
+          <code style="color:var(--acc)">//client[ville='Alger']</code> &nbsp;|&nbsp;
+          <code style="color:var(--acc)">//client[contains(nom,'Sara')]</code> &nbsp;|&nbsp;
+          <code style="color:var(--acc)">count(//client)</code>
+        </div>
+        <div class="xpath-res" id="xpath-res"></div>
+      </div>
+      <div class="glass">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <div class="sec-title" style="margin-bottom:0">Tous les clients (40 inscrits)</div>
+          <input class="search-box" placeholder="🔍 Rechercher..." oninput="filterClients(this.value)">
+        </div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>ID</th><th>Nom</th><th>Email</th><th>Ville</th><th>Type</th><th>Inscrit le</th><th>Actions</th></tr></thead>
+          <tbody id="clients-table"></tbody>
+        </table></div>
+      </div>
+      <div class="glass">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <div class="sec-title" style="margin-bottom:0">clients.xml</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sm" onclick="copyXML()">📋 Copier</button>
+            <button class="btn-sm primary" onclick="downloadXML()">⬇ Télécharger</button>
+          </div>
+        </div>
+        <pre class="xml-pre" id="xml-view"></pre>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============ DATA DEFAULTS ============
+const DEFAULT_CLIENTS = [
+{id:"C001",nom:"Sara Ouali",email:"sara.ouali1@email.com",password:"4889ba9b",tel:"0565334053",ville:"Constantine",type:"Particulier",dateInscription:"2025-01-12"},
+{id:"C002",nom:"Khalil Guerfi",email:"khalil.guerfi2@email.com",password:"4889ba9b",tel:"0555719176",ville:"Batna",type:"Particulier",dateInscription:"2024-01-17"},
+{id:"C003",nom:"Karim Bensalem",email:"karim.bensalem3@email.com",password:"4889ba9b",tel:"0582731262",ville:"Alger",type:"Particulier",dateInscription:"2024-10-14"},
+{id:"C004",nom:"Omar Guerfi",email:"omar.guerfi4@email.com",password:"4889ba9b",tel:"0576331148",ville:"Tlemcen",type:"Particulier",dateInscription:"2024-10-28"},
+{id:"C005",nom:"Walid Benali",email:"walid.benali5@email.com",password:"4889ba9b",tel:"0598944962",ville:"Constantine",type:"Particulier",dateInscription:"2024-12-23"},
+{id:"C006",nom:"Bilal Saadi",email:"bilal.saadi6@email.com",password:"4889ba9b",tel:"0563900581",ville:"Sétif",type:"Particulier",dateInscription:"2024-02-22"},
+{id:"C007",nom:"Mohamed Mansouri",email:"mohamed.mansouri7@email.com",password:"4889ba9b",tel:"0572733052",ville:"Blida",type:"Particulier",dateInscription:"2024-01-23"},
+{id:"C008",nom:"Rania Hadj",email:"rania.hadj8@email.com",password:"4889ba9b",tel:"0574182627",ville:"Béjaïa",type:"Particulier",dateInscription:"2024-05-30"},
+{id:"C009",nom:"Imane Mansouri",email:"imane.mansouri9@email.com",password:"4889ba9b",tel:"0586301629",ville:"Jijel",type:"Particulier",dateInscription:"2024-02-05"},
+{id:"C010",nom:"Karim Rahmani",email:"karim.rahmani10@email.com",password:"4889ba9b",tel:"0555996865",ville:"Annaba",type:"Particulier",dateInscription:"2024-02-21"},
+{id:"C011",nom:"Sofiane Mansouri",email:"sofiane.mansouri11@email.com",password:"4889ba9b",tel:"0560488162",ville:"Sétif",type:"Particulier",dateInscription:"2024-04-17"},
+{id:"C012",nom:"Dania Boumediene",email:"dania.boumediene12@email.com",password:"4889ba9b",tel:"0588765822",ville:"Constantine",type:"Particulier",dateInscription:"2024-09-30"},
+{id:"C013",nom:"Yasmine Boudali",email:"yasmine.boudali13@email.com",password:"4889ba9b",tel:"0574383060",ville:"El Oued",type:"Particulier",dateInscription:"2024-11-23"},
+{id:"C014",nom:"Nadia Cherif",email:"nadia.cherif14@email.com",password:"4889ba9b",tel:"0599913694",ville:"Alger",type:"Particulier",dateInscription:"2024-04-27"},
+{id:"C015",nom:"Lyna Cherif",email:"lyna.cherif15@email.com",password:"4889ba9b",tel:"0575380746",ville:"Oran",type:"Particulier",dateInscription:"2024-04-18"},
+{id:"C016",nom:"Imane Cherif",email:"imane.cherif16@email.com",password:"4889ba9b",tel:"0563787277",ville:"Tlemcen",type:"Particulier",dateInscription:"2024-07-21"},
+{id:"C017",nom:"Meriem Boudali",email:"meriem.boudali17@email.com",password:"4889ba9b",tel:"0559377746",ville:"Constantine",type:"Particulier",dateInscription:"2024-05-06"},
+{id:"C018",nom:"Rania Ouali",email:"rania.ouali18@email.com",password:"4889ba9b",tel:"0597712982",ville:"Batna",type:"Particulier",dateInscription:"2024-10-25"},
+{id:"C019",nom:"Karim Saadi",email:"karim.saadi19@email.com",password:"4889ba9b",tel:"0582617488",ville:"Oran",type:"Particulier",dateInscription:"2025-01-21"},
+{id:"C020",nom:"Mohamed Saadi",email:"mohamed.saadi20@email.com",password:"4889ba9b",tel:"0590267753",ville:"Mostaganem",type:"Particulier",dateInscription:"2024-12-14"},
+{id:"C021",nom:"Mohamed Zerrouk",email:"mohamed.zerrouk21@email.com",password:"4889ba9b",tel:"0574724834",ville:"Tlemcen",type:"VIP",dateInscription:"2024-09-27"},
+{id:"C022",nom:"Hamza Benali",email:"hamza.benali22@email.com",password:"4889ba9b",tel:"0593855731",ville:"Oran",type:"VIP",dateInscription:"2024-12-15"},
+{id:"C023",nom:"Lyna Ouali",email:"lyna.ouali23@email.com",password:"4889ba9b",tel:"0599772097",ville:"Sétif",type:"VIP",dateInscription:"2024-02-27"},
+{id:"C024",nom:"Yacine Boudali",email:"yacine.boudali24@email.com",password:"4889ba9b",tel:"0550857168",ville:"El Oued",type:"VIP",dateInscription:"2025-01-03"},
+{id:"C025",nom:"Hamza Ferhat",email:"hamza.ferhat25@email.com",password:"4889ba9b",tel:"0582211579",ville:"Skikda",type:"VIP",dateInscription:"2024-11-16"},
+{id:"C026",nom:"Omar Messaoud",email:"omar.messaoud26@email.com",password:"4889ba9b",tel:"0588308573",ville:"Constantine",type:"VIP",dateInscription:"2024-07-10"},
+{id:"C027",nom:"Rania Messaoud",email:"rania.messaoud27@email.com",password:"4889ba9b",tel:"0550728038",ville:"Sétif",type:"VIP",dateInscription:"2024-09-07"},
+{id:"C028",nom:"Samir Mansouri",email:"samir.mansouri28@email.com",password:"4889ba9b",tel:"0569351083",ville:"Alger",type:"VIP",dateInscription:"2024-05-03"},
+{id:"C029",nom:"Amira Boumediene",email:"amira.boumediene29@email.com",password:"4889ba9b",tel:"0596609597",ville:"Skikda",type:"Entreprise",dateInscription:"2024-02-05"},
+{id:"C030",nom:"Rania Saadi",email:"rania.saadi30@email.com",password:"4889ba9b",tel:"0558791798",ville:"Tlemcen",type:"Entreprise",dateInscription:"2024-10-08"},
+{id:"C031",nom:"Hamza Tebib",email:"hamza.tebib31@email.com",password:"4889ba9b",tel:"0577322086",ville:"El Oued",type:"Entreprise",dateInscription:"2024-10-03"},
+{id:"C032",nom:"Dania Meziane",email:"dania.meziane32@email.com",password:"4889ba9b",tel:"0595426858",ville:"Batna",type:"Entreprise",dateInscription:"2024-12-09"},
+{id:"C033",nom:"Leila Messaoud",email:"leila.messaoud33@email.com",password:"4889ba9b",tel:"0578226882",ville:"Annaba",type:"Entreprise",dateInscription:"2024-04-25"},
+{id:"C034",nom:"Ahmed Larbi",email:"ahmed.larbi34@email.com",password:"4889ba9b",tel:"0585341292",ville:"Biskra",type:"Entreprise",dateInscription:"2024-04-22"},
+{id:"C035",nom:"Khalil Khelifi",email:"khalil.khelifi35@email.com",password:"4889ba9b",tel:"0564170674",ville:"El Oued",type:"Entreprise",dateInscription:"2024-01-17"},
+{id:"C036",nom:"Amira Messaoud",email:"amira.messaoud36@email.com",password:"4889ba9b",tel:"0565392004",ville:"Tizi Ouzou",type:"Grossiste",dateInscription:"2024-09-05"},
+{id:"C037",nom:"Yacine Larbi",email:"yacine.larbi37@email.com",password:"4889ba9b",tel:"0586595631",ville:"Annaba",type:"Grossiste",dateInscription:"2024-08-30"},
+{id:"C038",nom:"Nadia Hadj",email:"nadia.hadj38@email.com",password:"4889ba9b",tel:"0556790993",ville:"Batna",type:"Grossiste",dateInscription:"2024-06-30"},
+{id:"C039",nom:"Sofiane Khelifi",email:"sofiane.khelifi39@email.com",password:"4889ba9b",tel:"0593785197",ville:"Tizi Ouzou",type:"Grossiste",dateInscription:"2024-02-20"},
+{id:"C040",nom:"Khalil Cherif",email:"khalil.cherif40@email.com",password:"4889ba9b",tel:"0556360735",ville:"Annaba",type:"Grossiste",dateInscription:"2024-04-07"}
+];
+const DEFAULT_PRODUCTS = [
+{id:"P001",nom:"Laptop Pro X1",categorie:"Informatique",prix:"85000",stock:"15",fournisseur:"IkeaDZ",description:"Laptop Pro X1 — qualité premium",image:"💻"},
+{id:"P002",nom:"Smartphone Galaxy S25",categorie:"Électronique",prix:"45000",stock:"30",fournisseur:"MobileDZ",description:"Smartphone Galaxy S25 — qualité premium",image:"📱"},
+{id:"P003",nom:"Chaise Ergonomique",categorie:"Mobilier",prix:"18000",stock:"8",fournisseur:"TechDZ",description:"Chaise Ergonomique — qualité premium",image:"🪑"},
+{id:"P004",nom:"Casque Sony XM5",categorie:"Électronique",prix:"22000",stock:"20",fournisseur:"BioFoodDZ",description:"Casque Sony XM5 — qualité premium",image:"🎧"},
+{id:"P005",nom:"Moniteur 4K 27\"",categorie:"Informatique",prix:"35000",stock:"5",fournisseur:"SamsungDZ",description:"Moniteur 4K 27\" — qualité premium",image:"🖥️"},
+{id:"P006",nom:"Clavier Mécanique RGB",categorie:"Informatique",prix:"8500",stock:"25",fournisseur:"SonyDZ",description:"Clavier Mécanique RGB — qualité premium",image:"⌨️"},
+{id:"P007",nom:"Souris Logitech MX3",categorie:"Informatique",prix:"6500",stock:"40",fournisseur:"SonyDZ",description:"Souris Logitech MX3 — qualité premium",image:"🖱️"},
+{id:"P008",nom:"Tablette iPad Air",categorie:"Électronique",prix:"55000",stock:"12",fournisseur:"FurniDZ",description:"Tablette iPad Air — qualité premium",image:"📟"},
+{id:"P009",nom:"Smartwatch Samsung",categorie:"Électronique",prix:"32000",stock:"18",fournisseur:"BioFoodDZ",description:"Smartwatch Samsung — qualité premium",image:"⌚"},
+{id:"P010",nom:"Écouteurs AirPods Pro",categorie:"Électronique",prix:"28000",stock:"22",fournisseur:"MobileDZ",description:"Écouteurs AirPods Pro — qualité premium",image:"🎵"},
+{id:"P011",nom:"Bureau Standing Desk",categorie:"Mobilier",prix:"45000",stock:"6",fournisseur:"IkeaDZ",description:"Bureau Standing Desk — qualité premium",image:"🗂️"},
+{id:"P012",nom:"Canapé 3 Places",categorie:"Mobilier",prix:"85000",stock:"4",fournisseur:"BioFoodDZ",description:"Canapé 3 Places — qualité premium",image:"🛋️"},
+{id:"P013",nom:"Lampe de Bureau LED",categorie:"Maison",prix:"3500",stock:"50",fournisseur:"AdidasDZ",description:"Lampe de Bureau LED — qualité premium",image:"💡"},
+{id:"P014",nom:"Webcam 4K Logitech",categorie:"Informatique",prix:"14000",stock:"15",fournisseur:"MobileDZ",description:"Webcam 4K Logitech — qualité premium",image:"📷"},
+{id:"P015",nom:"Disque SSD 1TB",categorie:"Informatique",prix:"9500",stock:"35",fournisseur:"NikeDZ",description:"Disque SSD 1TB — qualité premium",image:"💾"},
+{id:"P016",nom:"RAM 32GB DDR5",categorie:"Informatique",prix:"12000",stock:"20",fournisseur:"DellDZ",description:"RAM 32GB DDR5 — qualité premium",image:"🔧"},
+{id:"P017",nom:"T-Shirt Nike Dri-Fit",categorie:"Vêtements",prix:"4500",stock:"60",fournisseur:"TechDZ",description:"T-Shirt Nike Dri-Fit — qualité premium",image:"👕"},
+{id:"P018",nom:"Chaussures Adidas UB",categorie:"Vêtements",prix:"18000",stock:"25",fournisseur:"TechDZ",description:"Chaussures Adidas UB — qualité premium",image:"👟"},
+{id:"P019",nom:"Veste Zara Homme",categorie:"Vêtements",prix:"12000",stock:"15",fournisseur:"MobileDZ",description:"Veste Zara Homme — qualité premium",image:"🧥"},
+{id:"P020",nom:"Jeans Levi's 501",categorie:"Vêtements",prix:"9500",stock:"30",fournisseur:"SonyDZ",description:"Jeans Levi's 501 — qualité premium",image:"👖"},
+{id:"P021",nom:"Robe d'été Zara",categorie:"Vêtements",prix:"7500",stock:"20",fournisseur:"SonyDZ",description:"Robe d'été Zara — qualité premium",image:"👗"},
+{id:"P022",nom:"Huile d'Olive Bio 5L",categorie:"Alimentaire",prix:"1800",stock:"100",fournisseur:"AdidasDZ",description:"Huile d'Olive Bio 5L — qualité premium",image:"🫒"},
+{id:"P023",nom:"Café Arabica 1kg",categorie:"Alimentaire",prix:"2200",stock:"80",fournisseur:"NikeDZ",description:"Café Arabica 1kg — qualité premium",image:"☕"},
+{id:"P024",nom:"Miel Naturel 1kg",categorie:"Alimentaire",prix:"1500",stock:"60",fournisseur:"TechDZ",description:"Miel Naturel 1kg — qualité premium",image:"🍯"},
+{id:"P025",nom:"Pâtes Barilla 5kg",categorie:"Alimentaire",prix:"1200",stock:"150",fournisseur:"AdidasDZ",description:"Pâtes Barilla 5kg — qualité premium",image:"🍝"},
+{id:"P026",nom:"Protéines Whey 2kg",categorie:"Sport",prix:"8500",stock:"30",fournisseur:"SonyDZ",description:"Protéines Whey 2kg — qualité premium",image:"🥤"},
+{id:"P027",nom:"Tapis de Yoga",categorie:"Sport",prix:"3500",stock:"40",fournisseur:"BioFoodDZ",description:"Tapis de Yoga — qualité premium",image:"🧘"},
+{id:"P028",nom:"Haltères 20kg",categorie:"Sport",prix:"5500",stock:"15",fournisseur:"IkeaDZ",description:"Haltères 20kg — qualité premium",image:"🏋️"},
+{id:"P029",nom:"Vélo Stationnaire",categorie:"Sport",prix:"35000",stock:"5",fournisseur:"BioFoodDZ",description:"Vélo Stationnaire — qualité premium",image:"🚲"},
+{id:"P030",nom:"Gants de Boxe",categorie:"Sport",prix:"4500",stock:"20",fournisseur:"AdidasDZ",description:"Gants de Boxe — qualité premium",image:"🥊"},
+{id:"P031",nom:"Réfrigérateur Samsung",categorie:"Maison",prix:"75000",stock:"3",fournisseur:"DellDZ",description:"Réfrigérateur Samsung — qualité premium",image:"❄️"},
+{id:"P032",nom:"Machine à Laver LG",categorie:"Maison",prix:"65000",stock:"4",fournisseur:"SonyDZ",description:"Machine à Laver LG — qualité premium",image:"🫧"},
+{id:"P033",nom:"Climatiseur Midea",categorie:"Maison",prix:"55000",stock:"6",fournisseur:"AppleDZ",description:"Climatiseur Midea — qualité premium",image:"🌬️"},
+{id:"P034",nom:"Aspirateur Dyson",categorie:"Maison",prix:"45000",stock:"8",fournisseur:"NikeDZ",description:"Aspirateur Dyson — qualité premium",image:"🌀"},
+{id:"P035",nom:"Parfum Chanel No5",categorie:"Beauté",prix:"18000",stock:"15",fournisseur:"SamsungDZ",description:"Parfum Chanel No5 — qualité premium",image:"🌹"},
+{id:"P036",nom:"Crème Visage L'Oréal",categorie:"Beauté",prix:"3500",stock:"45",fournisseur:"TechDZ",description:"Crème Visage L'Oréal — qualité premium",image:"✨"},
+{id:"P037",nom:"Shampooing Pantene",categorie:"Beauté",prix:"850",stock:"80",fournisseur:"FurniDZ",description:"Shampooing Pantene — qualité premium",image:"🚿"},
+{id:"P038",nom:"Montre Casio G-Shock",categorie:"Électronique",prix:"15000",stock:"20",fournisseur:"BioFoodDZ",description:"Montre Casio G-Shock — qualité premium",image:"⌚"},
+{id:"P039",nom:"Drone DJI Mini 3",categorie:"Électronique",prix:"95000",stock:"5",fournisseur:"DellDZ",description:"Drone DJI Mini 3 — qualité premium",image:"🚁"},
+{id:"P040",nom:"Imprimante HP LaserJet",categorie:"Informatique",prix:"28000",stock:"10",fournisseur:"HPDz",description:"Imprimante HP LaserJet — qualité premium",image:"🖨️"}
+];
+const DEFAULT_SALES = [
+{id:"V001",clientId:"C038",clientNom:"Dania Cherif",produitId:"P039",produitNom:"Drone DJI Mini 3",quantite:"1",prixUnitaire:"95000",montantTotal:"95000",date:"2024-02-11",statut:"payé",notes:""},
+{id:"V002",clientId:"C038",clientNom:"Dania Cherif",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"5",prixUnitaire:"850",montantTotal:"4250",date:"2024-05-13",statut:"livré",notes:""},
+{id:"V003",clientId:"C021",clientNom:"Samir Larbi",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-03-08",statut:"annulé",notes:""},
+{id:"V004",clientId:"C020",clientNom:"Leila Benali",produitId:"P030",produitNom:"Gants de Boxe",quantite:"3",prixUnitaire:"4500",montantTotal:"13500",date:"2024-01-05",statut:"payé",notes:""},
+{id:"V005",clientId:"C040",clientNom:"Meriem Bensalem",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"1",prixUnitaire:"850",montantTotal:"850",date:"2024-10-02",statut:"livré",notes:""},
+{id:"V006",clientId:"C033",clientNom:"Samir Boumediene",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"2",prixUnitaire:"4500",montantTotal:"9000",date:"2024-02-05",statut:"livré",notes:""},
+{id:"V007",clientId:"C024",clientNom:"Nadia Rahmani",produitId:"P019",produitNom:"Veste Zara Homme",quantite:"2",prixUnitaire:"12000",montantTotal:"24000",date:"2024-10-05",statut:"annulé",notes:""},
+{id:"V008",clientId:"C020",clientNom:"Leila Benali",produitId:"P040",produitNom:"Imprimante HP LaserJet",quantite:"5",prixUnitaire:"28000",montantTotal:"140000",date:"2024-12-07",statut:"en attente",notes:""},
+{id:"V009",clientId:"C020",clientNom:"Leila Benali",produitId:"P007",produitNom:"Souris Logitech MX3",quantite:"2",prixUnitaire:"6500",montantTotal:"13000",date:"2024-02-29",statut:"livré",notes:""},
+{id:"V010",clientId:"C036",clientNom:"Fatima Boudali",produitId:"P010",produitNom:"Écouteurs AirPods Pro",quantite:"3",prixUnitaire:"28000",montantTotal:"84000",date:"2024-11-05",statut:"livré",notes:""},
+{id:"V011",clientId:"C022",clientNom:"Rania Saadi",produitId:"P014",produitNom:"Webcam 4K Logitech",quantite:"3",prixUnitaire:"14000",montantTotal:"42000",date:"2024-09-07",statut:"payé",notes:""},
+{id:"V012",clientId:"C004",clientNom:"Samira Larbi",produitId:"P006",produitNom:"Clavier Mécanique RGB",quantite:"4",prixUnitaire:"8500",montantTotal:"34000",date:"2024-01-23",statut:"livré",notes:""},
+{id:"V013",clientId:"C022",clientNom:"Rania Saadi",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"3",prixUnitaire:"32000",montantTotal:"96000",date:"2025-01-14",statut:"payé",notes:""},
+{id:"V014",clientId:"C036",clientNom:"Fatima Boudali",produitId:"P028",produitNom:"Haltères 20kg",quantite:"5",prixUnitaire:"5500",montantTotal:"27500",date:"2024-02-27",statut:"livré",notes:""},
+{id:"V015",clientId:"C010",clientNom:"Karim Larbi",produitId:"P035",produitNom:"Parfum Chanel No5",quantite:"1",prixUnitaire:"18000",montantTotal:"18000",date:"2024-10-25",statut:"en attente",notes:""},
+{id:"V016",clientId:"C010",clientNom:"Karim Larbi",produitId:"P028",produitNom:"Haltères 20kg",quantite:"2",prixUnitaire:"5500",montantTotal:"11000",date:"2024-06-06",statut:"payé",notes:""},
+{id:"V017",clientId:"C003",clientNom:"Houda Boumediene",produitId:"P023",produitNom:"Café Arabica 1kg",quantite:"2",prixUnitaire:"2200",montantTotal:"4400",date:"2024-05-07",statut:"annulé",notes:""},
+{id:"V018",clientId:"C007",clientNom:"Meriem Boumediene",produitId:"P023",produitNom:"Café Arabica 1kg",quantite:"5",prixUnitaire:"2200",montantTotal:"11000",date:"2024-11-13",statut:"annulé",notes:""},
+{id:"V019",clientId:"C010",clientNom:"Karim Larbi",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"2",prixUnitaire:"12000",montantTotal:"24000",date:"2024-07-30",statut:"livré",notes:""},
+{id:"V020",clientId:"C012",clientNom:"Fatima Larbi",produitId:"P022",produitNom:"Huile d'Olive Bio 5L",quantite:"4",prixUnitaire:"1800",montantTotal:"7200",date:"2025-01-11",statut:"livré",notes:""},
+{id:"V021",clientId:"C018",clientNom:"Samir Hadj",produitId:"P011",produitNom:"Bureau Standing Desk",quantite:"1",prixUnitaire:"45000",montantTotal:"45000",date:"2024-01-20",statut:"payé",notes:""},
+{id:"V022",clientId:"C015",clientNom:"Rania Ouali",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-06-05",statut:"livré",notes:""},
+{id:"V023",clientId:"C015",clientNom:"Rania Ouali",produitId:"P002",produitNom:"Smartphone Galaxy S25",quantite:"2",prixUnitaire:"45000",montantTotal:"90000",date:"2024-06-17",statut:"payé",notes:""},
+{id:"V024",clientId:"C005",clientNom:"Bilal Boumediene",produitId:"P018",produitNom:"Chaussures Adidas UB",quantite:"3",prixUnitaire:"18000",montantTotal:"54000",date:"2024-09-17",statut:"payé",notes:""},
+{id:"V025",clientId:"C035",clientNom:"Sofiane Meziane",produitId:"P022",produitNom:"Huile d'Olive Bio 5L",quantite:"1",prixUnitaire:"1800",montantTotal:"1800",date:"2024-05-13",statut:"livré",notes:""},
+{id:"V026",clientId:"C038",clientNom:"Dania Cherif",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"1",prixUnitaire:"4500",montantTotal:"4500",date:"2024-11-01",statut:"payé",notes:""},
+{id:"V027",clientId:"C023",clientNom:"Walid Tebib",produitId:"P021",produitNom:"Robe d'été Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-09-18",statut:"livré",notes:""},
+{id:"V028",clientId:"C025",clientNom:"Leila Hadj",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"2",prixUnitaire:"850",montantTotal:"1700",date:"2024-01-23",statut:"annulé",notes:""},
+{id:"V029",clientId:"C028",clientNom:"Nadia Guerfi",produitId:"P001",produitNom:"Laptop Pro X1",quantite:"5",prixUnitaire:"85000",montantTotal:"425000",date:"2024-12-17",statut:"annulé",notes:""},
+{id:"V030",clientId:"C013",clientNom:"Yasmine Messaoud",produitId:"P024",produitNom:"Miel Naturel 1kg",quantite:"4",prixUnitaire:"1500",montantTotal:"6000",date:"2024-12-06",statut:"payé",notes:""},
+{id:"V031",clientId:"C040",clientNom:"Meriem Bensalem",produitId:"P021",produitNom:"Robe d'été Zara",quantite:"1",prixUnitaire:"7500",montantTotal:"7500",date:"2024-09-16",statut:"payé",notes:""},
+{id:"V032",clientId:"C027",clientNom:"Samir Khelifi",produitId:"P021",produitNom:"Robe d'été Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-05-31",statut:"en attente",notes:""},
+{id:"V033",clientId:"C009",clientNom:"Sana Khelifi",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-07-13",statut:"annulé",notes:""},
+{id:"V034",clientId:"C012",clientNom:"Fatima Larbi",produitId:"P040",produitNom:"Imprimante HP LaserJet",quantite:"5",prixUnitaire:"28000",montantTotal:"140000",date:"2024-07-26",statut:"en attente",notes:""},
+{id:"V035",clientId:"C001",clientNom:"Karim Cherif",produitId:"P020",produitNom:"Jeans Levi's 501",quantite:"3",prixUnitaire:"9500",montantTotal:"28500",date:"2024-08-08",statut:"en attente",notes:""},
+{id:"V036",clientId:"C039",clientNom:"Rania Ferhat",produitId:"P021",produitNom:"Robe d'été Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-08-14",statut:"annulé",notes:""},
+{id:"V037",clientId:"C014",clientNom:"Yacine Aouati",produitId:"P033",produitNom:"Climatiseur Midea",quantite:"4",prixUnitaire:"55000",montantTotal:"220000",date:"2024-12-03",statut:"livré",notes:""},
+{id:"V038",clientId:"C019",clientNom:"Yasmine Mansouri",produitId:"P033",produitNom:"Climatiseur Midea",quantite:"5",prixUnitaire:"55000",montantTotal:"275000",date:"2024-02-17",statut:"livré",notes:""},
+{id:"V039",clientId:"C020",clientNom:"Leila Benali",produitId:"P015",produitNom:"Disque SSD 1TB",quantite:"2",prixUnitaire:"9500",montantTotal:"19000",date:"2024-01-13",statut:"livré",notes:""},
+{id:"V040",clientId:"C016",clientNom:"Lyna Ouali",produitId:"P031",produitNom:"Réfrigérateur Samsung",quantite:"5",prixUnitaire:"75000",montantTotal:"375000",date:"2024-08-21",statut:"payé",notes:""},
+{id:"V041",clientId:"C037",clientNom:"Yasmine Meziane",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-07-23",statut:"livré",notes:""},
+{id:"V042",clientId:"C010",clientNom:"Karim Larbi",produitId:"P001",produitNom:"Laptop Pro X1",quantite:"1",prixUnitaire:"85000",montantTotal:"85000",date:"2024-04-22",statut:"livré",notes:""},
+{id:"V043",clientId:"C034",clientNom:"Hamza Benali",produitId:"P030",produitNom:"Gants de Boxe",quantite:"1",prixUnitaire:"4500",montantTotal:"4500",date:"2024-05-07",statut:"livré",notes:""},
+{id:"V044",clientId:"C030",clientNom:"Riad Aouati",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"4",prixUnitaire:"32000",montantTotal:"128000",date:"2024-09-28",statut:"en attente",notes:""},
+{id:"V045",clientId:"C039",clientNom:"Rania Ferhat",produitId:"P021",produitNom:"Robe d'été Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2025-01-03",statut:"en attente",notes:""},
+{id:"V046",clientId:"C028",clientNom:"Nadia Guerfi",produitId:"P036",produitNom:"Crème Visage L'Oréal",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2025-01-15",statut:"payé",notes:""},
+{id:"V047",clientId:"C029",clientNom:"Nassim Hamidi",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"2",prixUnitaire:"4500",montantTotal:"9000",date:"2024-05-21",statut:"en attente",notes:""},
+{id:"V048",clientId:"C032",clientNom:"Hamza Boudali",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-02-09",statut:"annulé",notes:""},
+{id:"V049",clientId:"C019",clientNom:"Yasmine Mansouri",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-06-12",statut:"en attente",notes:""},
+{id:"V050",clientId:"C006",clientNom:"Samira Ferhat",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"2",prixUnitaire:"32000",montantTotal:"64000",date:"2024-07-15",statut:"annulé",notes:""}
+];
+
+// ============ STATE ============
+let currentUser = null;
+
+// ============ STORAGE HELPERS ============
+function getClients()  { try{ return JSON.parse(localStorage.getItem('clients_xml'))  || DEFAULT_CLIENTS;  }catch(e){return DEFAULT_CLIENTS;} }
+function getProducts() { try{ return JSON.parse(localStorage.getItem('products_xml')) || DEFAULT_PRODUCTS; }catch(e){return DEFAULT_PRODUCTS;} }
+function getSales()    { try{ return JSON.parse(localStorage.getItem('sales_xml'))    || DEFAULT_SALES;    }catch(e){return DEFAULT_SALES;} }
+function setClients(d)  { localStorage.setItem('clients_xml',  JSON.stringify(d)); }
+function setProducts(d) { localStorage.setItem('products_xml', JSON.stringify(d)); }
+function setSales(d)    { localStorage.setItem('sales_xml',    JSON.stringify(d)); }
+
+// Bootstrap storage on first load
+function bootstrap() {
+  if(!localStorage.getItem('clients_xml'))  setClients(DEFAULT_CLIENTS);
+  if(!localStorage.getItem('products_xml')) setProducts(DEFAULT_PRODUCTS);
+  if(!localStorage.getItem('sales_xml'))    setSales(DEFAULT_SALES);
+}
+
+// ============ UTILS ============
+function hashPass(p) {
+  let h=0;
+  for(let i=0;i<p.length;i++) h=Math.imul(31,h)+p.charCodeAt(i)|0;
+  return Math.abs(h).toString(16).padStart(8,'0');
+}
+function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function uid(pre){return pre+Date.now().toString().slice(-5)+Math.floor(Math.random()*100);}
+
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='ok'?'✓ ':'✕ ')+msg;
+  t.className='show '+type;
+  setTimeout(()=>t.className='',3200);
+}
+
+// ============ AUTH ============
+function showScreen(name){
+  document.getElementById('screen-login').style.display   = name==='login'    ? 'flex':'none';
+  document.getElementById('screen-register').style.display= name==='register' ? 'flex':'none';
+  document.getElementById('main-app').style.display       = name==='app'      ? 'block':'none';
+}
+
+function login(){
+  const email=document.getElementById('l-email').value.trim();
+  const pass =document.getElementById('l-pass').value;
+  const msgEl=document.getElementById('login-msg');
+  if(!email||!pass){msgEl.innerHTML='<div class="msg-err">Remplissez tous les champs</div>';return;}
+  const clients=getClients();
+  const user=clients.find(c=>c.email.toLowerCase()===email.toLowerCase() && c.password===hashPass(pass));
+  if(!user){msgEl.innerHTML='<div class="msg-err">Email ou mot de passe incorrect</div>';return;}
+  currentUser=user;
+  showScreen('app');
+  initApp();
+}
+
+function register(){
+  const nom  =document.getElementById('r-nom').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const tel  =document.getElementById('r-tel').value.trim();
+  const ville=document.getElementById('r-ville').value.trim();
+  const pass =document.getElementById('r-pass').value;
+  const pass2=document.getElementById('r-pass2').value;
+  const msgEl=document.getElementById('reg-msg');
+  if(!nom||!email||!pass){msgEl.innerHTML='<div class="msg-err">Nom, email et mot de passe obligatoires</div>';return;}
+  if(pass!==pass2){msgEl.innerHTML='<div class="msg-err">Les mots de passe ne correspondent pas</div>';return;}
+  const clients=getClients();
+  if(clients.find(c=>c.email.toLowerCase()===email.toLowerCase())){msgEl.innerHTML='<div class="msg-err">Email déjà utilisé</div>';return;}
+  const nc={
+    id:uid('C'),nom,email,password:hashPass(pass),
+    tel:tel||'—',ville:ville||'—',type:'Particulier',
+    dateInscription:new Date().toISOString().split('T')[0]
+  };
+  clients.push(nc);
+  setClients(clients);
+  currentUser=nc;
+  showScreen('app');
+  initApp();
+  toast('Bienvenue '+nom+' ! Compte créé avec succès.');
+}
+
+function logout(){
+  currentUser=null;
+  showScreen('login');
+  document.getElementById('l-email').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('login-msg').innerHTML='';
+}
+
+// ============ APP INIT ============
+function initApp(){
+  const initials=currentUser.nom.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('user-av').textContent=initials;
+  document.getElementById('user-name-disp').textContent=currentUser.nom;
+  document.getElementById('page-hello').textContent='Bonjour, '+currentUser.nom.split(' ')[0]+' ✨';
+  switchTab('shop');
+}
+
+function switchTab(name){
+  const tabs=['shop','orders','profile','admin'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='shop')    renderShop();
+  if(name==='orders')  renderOrders();
+  if(name==='profile') renderProfile();
+  if(name==='admin')   renderAdmin();
+}
+
+// ============ SHOP ============
+let activeCat='Tous';
+function renderShop(){
+  const products=getProducts();
+  const cats=['Tous',...new Set(products.map(p=>p.categorie))];
+  document.getElementById('cat-filter-bar').innerHTML=cats.map(c=>
+    `<button class="cat-pill ${c===activeCat?'active':''}" onclick="activeCat='${c}';renderShop()">${c}</button>`
+  ).join('');
+  const filtered=activeCat==='Tous'?products:products.filter(p=>p.categorie===activeCat);
+  document.getElementById('shop-grid').innerHTML=filtered.map(p=>{
+    const s=parseInt(p.stock)||0;
+    return `<div class="prod-card">
+      <div class="b-cat badge">${p.categorie}</div>
+      <div class="prod-emoji">${p.image||'📦'}</div>
+      <div class="prod-name">${p.nom}</div>
+      <div class="prod-desc">${p.description||''}</div>
+      <div class="prod-price">${parseFloat(p.prix).toLocaleString()} DA</div>
+      <div class="prod-stock ${s<10?'low':''}">${s===0?'Épuisé':'Stock: '+s+' unité'+(s>1?'s':'')}</div>
+      <div class="qty-row">
+        <input type="number" id="qty-${p.id}" value="1" min="1" max="${s}" ${s===0?'disabled':''}>
+        <button class="buy-btn" onclick="buyProduct('${p.id}')" ${s===0?'disabled':''}>
+          ${s===0?'Épuisé':'🛒 Acheter'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buyProduct(pid){
+  // Read FRESH from storage every single time - no stale caches
+  const allP=getProducts();
+  const allS=getSales();
+  const idx=allP.findIndex(x=>x.id===pid);
+  if(idx===-1){toast('Produit introuvable: '+pid,'err');return;}
+  const p=allP[idx];
+  const stock=parseInt(p.stock)||0;
+  const qtyEl=document.getElementById('qty-'+pid);
+  const qty=Math.max(1,parseInt(qtyEl?qtyEl.value:1)||1);
+  if(stock===0){toast('Produit épuisé','err');return;}
+  if(qty>stock){toast('Stock insuffisant — '+stock+' disponible(s)','err');return;}
+  // Create sale
+  const sale={
+    id:'V'+Date.now(),
+    clientId:currentUser.id, clientNom:currentUser.nom,
+    produitId:p.id, produitNom:p.nom,
+    quantite:String(qty), prixUnitaire:p.prix,
+    montantTotal:String(parseFloat(p.prix)*qty),
+    date:new Date().toISOString().split('T')[0],
+    statut:'en attente', notes:''
+  };
+  allS.push(sale);
+  setSales(allS);
+  // Deduct stock
+  allP[idx]={...p,stock:String(stock-qty)};
+  setProducts(allP);
+  toast('🛒 '+p.nom+' x'+qty+' — '+(parseFloat(p.prix)*qty).toLocaleString()+' DA commandé !');
+  renderShop();
+}
+
+// ============ ORDERS ============
+function renderOrders(){
+  const allS=getSales();
+  const mine=allS.filter(o=>o.clientId===currentUser.id);
+  const total=mine.reduce((a,o)=>a+parseFloat(o.montantTotal||0),0);
+  document.getElementById('order-stats').innerHTML=`
+    <div class="stat-c"><div class="stat-n">${mine.length}</div><div class="stat-l">Commandes</div></div>
+    <div class="stat-c"><div class="stat-n" style="color:var(--gold)">${total.toLocaleString()} DA</div><div class="stat-l">Total dépensé</div></div>
+    <div class="stat-c"><div class="stat-n" style="color:var(--ok)">${mine.filter(o=>o.statut==='livré').length}</div><div class="stat-l">Livrées</div></div>
+  `;
+  const SC={'livré':'b-green','payé':'b-blue','en attente':'b-gold','annulé':'b-red'};
+  const tbody=document.getElementById('orders-table');
+  if(!mine.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">Aucune commande pour l\'instant</td></tr>';return;}
+  tbody.innerHTML=mine.slice().reverse().map(o=>`
+    <tr>
+      <td><span class="badge b-blue" style="font-size:10px">${o.id}</span></td>
+      <td><strong style="font-family:'Syne',sans-serif">${o.produitNom}</strong></td>
+      <td>${o.quantite}</td>
+      <td style="color:var(--gold);font-weight:500">${parseFloat(o.montantTotal).toLocaleString()} DA</td>
+      <td style="color:var(--muted)">${o.date}</td>
+      <td><span class="badge ${SC[o.statut]||'b-blue'}">${o.statut}</span></td>
+    </tr>`).join('');
+}
+
+// ============ PROFILE ============
+function renderProfile(){
+  const u=currentUser;
+  const ini=u.nom.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('profile-card').innerHTML=`
+    <div class="prof-head">
+      <div class="prof-av">${ini}</div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700">${u.nom}</div>
+        <div style="font-size:12px;color:var(--muted)">${u.email}</div>
+        <div class="badge b-purple" style="margin-top:6px">${u.type}</div>
+      </div>
+    </div>
+    <div class="info-grid">
+      <div class="info-item"><div class="info-lbl">ID Client</div><div class="info-val" style="color:var(--acc)">${u.id}</div></div>
+      <div class="info-item"><div class="info-lbl">Téléphone</div><div class="info-val">${u.tel}</div></div>
+      <div class="info-item"><div class="info-lbl">Ville</div><div class="info-val">${u.ville}</div></div>
+      <div class="info-item"><div class="info-lbl">Membre depuis</div><div class="info-val">${u.dateInscription}</div></div>
+    </div>
+  `;
+  document.getElementById('e-nom').value=u.nom;
+  document.getElementById('e-tel').value=u.tel==='—'?'':u.tel;
+  document.getElementById('e-ville').value=u.ville==='—'?'':u.ville;
+  document.getElementById('e-pass').value='';
+}
+
+function saveProfile(){
+  const nom=document.getElementById('e-nom').value.trim();
+  const tel=document.getElementById('e-tel').value.trim();
+  const ville=document.getElementById('e-ville').value.trim();
+  const pass=document.getElementById('e-pass').value;
+  const msgEl=document.getElementById('edit-msg');
+  if(!nom){msgEl.innerHTML='<div class="msg-err">Le nom est obligatoire</div>';return;}
+  const clients=getClients();
+  const idx=clients.findIndex(c=>c.id===currentUser.id);
+  if(idx===-1){msgEl.innerHTML='<div class="msg-err">Client introuvable</div>';return;}
+  clients[idx].nom=nom;
+  clients[idx].tel=tel||'—';
+  clients[idx].ville=ville||'—';
+  if(pass) clients[idx].password=hashPass(pass);
+  currentUser=clients[idx];
+  setClients(clients);
+  msgEl.innerHTML='<div class="msg-ok">✓ Profil mis à jour</div>';
+  setTimeout(()=>msgEl.innerHTML='',3000);
+  document.getElementById('user-name-disp').textContent=currentUser.nom;
+  const ini=currentUser.nom.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('user-av').textContent=ini;
+  renderProfile();
+  toast('Profil modifié');
+}
+
+// ============ ADMIN ============
+function renderAdmin(){
+  renderClientsTable(getClients());
+  document.getElementById('xml-view').textContent=toXML();
+}
+
+function renderClientsTable(data){
+  const TC={'VIP':'b-gold','Entreprise':'b-green','Particulier':'b-blue','Grossiste':'b-purple'};
+  const tbody=document.getElementById('clients-table');
+  if(!data.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Aucun client</td></tr>';return;}
+  tbody.innerHTML=data.map(c=>`
+    <tr>
+      <td><span class="badge b-blue" style="font-size:10px">${c.id}</span></td>
+      <td><strong style="font-family:'Syne',sans-serif">${c.nom}</strong></td>
+      <td style="color:var(--muted);font-size:12px">${c.email}</td>
+      <td style="color:var(--muted)">${c.ville}</td>
+      <td><span class="badge ${TC[c.type]||'b-blue'}">${c.type}</span></td>
+      <td style="color:var(--muted);font-size:11px">${c.dateInscription}</td>
+      <td>
+        <select onchange="changeType('${c.id}',this.value)" style="background:var(--surf2);border:1px solid var(--bord);border-radius:7px;color:var(--txt);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;outline:none">
+          ${['Particulier','VIP','Entreprise','Grossiste'].map(t=>`<option value="${t}" ${c.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <button class="btn-sm danger" onclick="deleteClient('${c.id}')" style="margin-left:4px">✕</button>
+      </td>
+    </tr>`).join('');
+}
+
+function changeType(id,type){
+  const cl=getClients(); const i=cl.findIndex(c=>c.id===id);
+  if(i>-1){cl[i].type=type;setClients(cl);if(currentUser.id===id)currentUser.type=type;renderAdmin();toast('Type → '+type);}
+}
+
+function deleteClient(id){
+  if(id===currentUser.id){toast('Impossible de supprimer votre propre compte','err');return;}
+  setClients(getClients().filter(c=>c.id!==id));
+  renderAdmin(); toast('Client supprimé','err');
+}
+
+function filterClients(q){
+  const filtered=getClients().filter(c=>
+    c.nom.toLowerCase().includes(q.toLowerCase())||
+    c.email.toLowerCase().includes(q.toLowerCase())||
+    c.ville.toLowerCase().includes(q.toLowerCase())||
+    c.id.toLowerCase().includes(q.toLowerCase())
+  );
+  renderClientsTable(filtered);
+}
+
+function runXpath(){
+  const expr=document.getElementById('xpath-in').value.trim();
+  const el=document.getElementById('xpath-res');
+  el.style.display='block';
+  el.textContent=xpathEngine(expr,getClients());
+}
+
+function xpathEngine(expr,data){
+  try{
+    if(expr==='//client'||expr==='/clients/client') return data.map(sc).join('\n');
+    let m;
+    m=expr.match(/\/\/client\[@id=['"](.+)['"]\]/); if(m){const r=data.filter(c=>c.id===m[1]);return r.length?r.map(sc).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[contains\(nom,\s*['"](.+)['"]\)\]/i); if(m){const r=data.filter(c=>c.nom.toLowerCase().includes(m[1].toLowerCase()));return r.length?r.map(sc).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[ville\s*=\s*['"](.+)['"]\]/i); if(m){const r=data.filter(c=>c.ville.toLowerCase()===m[1].toLowerCase());return r.length?r.map(sc).join('\n'):'(aucun résultat)';}
+    m=expr.match(/\/\/client\[type\s*=\s*['"](.+)['"]\]/i); if(m){const r=data.filter(c=>c.type.toLowerCase()===m[1].toLowerCase());return r.length?r.map(sc).join('\n'):'(aucun résultat)';}
+    m=expr.match(/count\(\/\/client\)/i); if(m) return 'count(//client) = '+data.length;
+    m=expr.match(/\/\/client\/([a-z]+)/i); if(m){const f=m[1];return data.map(c=>`<${f}>${c[f]||''}</${f}>`).join('\n');}
+    return '⚠ Exemples:\n  //client\n  //client[type=\'VIP\']\n  //client[ville=\'Alger\']\n  //client[contains(nom,\'Sara\')]\n  count(//client)';
+  }catch(e){return 'Erreur: '+e.message;}
+}
+
+function sc(c){return `<client id="${c.id}">\n  <nom>${c.nom}</nom>\n  <email>${c.email}</email>\n  <ville>${c.ville}</ville>\n  <type>${c.type}</type>\n</client>`;}
+
+function toXML(){
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n<clients>\n';
+  getClients().forEach(c=>{x+=`  <client id="${xe(c.id)}">\n    <nom>${xe(c.nom)}</nom>\n    <email>${xe(c.email)}</email>\n    <password>${xe(c.password)}</password>\n    <tel>${xe(c.tel)}</tel>\n    <ville>${xe(c.ville)}</ville>\n    <type>${xe(c.type)}</type>\n    <dateInscription>${xe(c.dateInscription)}</dateInscription>\n  </client>\n`;});
+  return x+'</clients>';
+}
+function copyXML(){navigator.clipboard.writeText(toXML());toast('XML copié');}
+function downloadXML(){const b=new Blob([toXML()],{type:'application/xml'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='clients.xml';a.click();toast('clients.xml téléchargé');}
+
+// ============ BOOT ============
+bootstrap();
+
+// Pre-fill demo credentials
+document.getElementById('l-email').value='sara.ouali1@email.com';
+document.getElementById('l-pass').value='password';
+document.getElementById('login-msg').innerHTML='<div class="msg-ok">💡 Démo: sara.ouali1@email.com / password (ou créez un compte)</div>';
+</script>
+</body>
+</html>

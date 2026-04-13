@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SalesX — Gestion des Ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a08;
+    --surface: #0c1410;
+    --surface2: #121a16;
+    --border: rgba(52,211,153,0.12);
+    --accent: #34d399;
+    --accent2: #fbbf24;
+    --blue: #60a5fa;
+    --danger: #f87171;
+    --purple: #a78bfa;
+    --text: #e8f5ef;
+    --muted: #5a7060;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 20% 10%, rgba(52,211,153,0.06), transparent),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(251,191,36,0.04), transparent);
+  }
+  .orb { position: fixed; border-radius: 50%; filter: blur(100px); pointer-events: none; z-index: 0; }
+  .orb1 { width: 500px; height: 500px; top: -150px; left: -100px; background: radial-gradient(circle, rgba(52,211,153,0.12), transparent); }
+  .orb2 { width: 350px; height: 350px; bottom: -100px; right: -50px; background: radial-gradient(circle, rgba(251,191,36,0.08), transparent); }
+
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2.5rem; border-bottom: 1px solid var(--border);
+    background: rgba(6,10,8,0.85); backdrop-filter: blur(20px);
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #059669); display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 20px rgba(52,211,153,0.3); }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+  .logo-text span { color: var(--accent); }
+  .nav-link { padding: 7px 16px; border-radius: 8px; font-size: 12px; color: var(--muted); text-decoration: none; font-family: 'DM Mono', monospace; border: 1px solid transparent; transition: all 0.2s; }
+  .nav-link:hover { color: var(--text); border-color: var(--border); background: var(--surface); }
+  .nav-link.active { color: var(--accent); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
+  .nav-links { display: flex; gap: 8px; }
+
+  main { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 2rem; }
+  .page-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; letter-spacing: -0.03em; margin-bottom: 0.2rem; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-bottom: 2rem; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 2rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.3rem; position: relative; overflow: hidden; transition: transform 0.2s; }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.6; }
+  .stat-icon { font-size: 20px; margin-bottom: 8px; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* GLASS */
+  .glass { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.6rem; margin-bottom: 1.5rem; }
+
+  /* SECTION TITLE */
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .section-title::before { content: ''; width: 3px; height: 18px; background: var(--accent); border-radius: 2px; }
+
+  /* FORM */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .field input, .field select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 13px; padding: 10px 14px; outline: none; width: 100%; transition: all 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: rgba(52,211,153,0.4); box-shadow: 0 0 0 3px rgba(52,211,153,0.07); }
+  .field select option { background: var(--surface2); }
+
+  .form-row { display: grid; gap: 12px; }
+  .cols2 { grid-template-columns: 1fr 1fr; }
+  .cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .cols6 { grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr; }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { padding: 10px 22px; border-radius: 10px; font-size: 13px; font-family: 'DM Mono', monospace; cursor: pointer; border: none; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #059669); color: #000; box-shadow: 0 4px 20px rgba(52,211,153,0.25); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 25px rgba(52,211,153,0.35); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: rgba(52,211,153,0.3); color: var(--accent); }
+  .btn-danger-s { background: rgba(248,113,113,0.1); color: var(--danger); border: 1px solid rgba(248,113,113,0.2); padding: 5px 12px; font-size: 11px; border-radius: 7px; cursor: pointer; font-family: 'DM Mono', monospace; transition: all 0.2s; }
+  .btn-danger-s:hover { background: rgba(248,113,113,0.2); }
+  .btn-warn-s { background: rgba(251,191,36,0.1); color: var(--accent2); border: 1px solid rgba(251,191,36,0.2); padding: 5px 12px; font-size: 11px; border-radius: 7px; cursor: pointer; font-family: 'DM Mono', monospace; transition: all 0.2s; }
+  .btn-warn-s:hover { background: rgba(251,191,36,0.2); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 14px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid rgba(52,211,153,0.05); vertical-align: middle; }
+  tbody tr:hover td { background: rgba(52,211,153,0.03); }
+  tbody tr:last-child td { border-bottom: none; }
+  .editing-row td { background: rgba(251,191,36,0.04) !important; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; }
+  .b-green { background: rgba(52,211,153,0.1); color: var(--accent); border: 1px solid rgba(52,211,153,0.2); }
+  .b-blue { background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+  .b-gold { background: rgba(251,191,36,0.1); color: var(--accent2); border: 1px solid rgba(251,191,36,0.2); }
+  .b-red { background: rgba(248,113,113,0.1); color: var(--danger); border: 1px solid rgba(248,113,113,0.2); }
+  .b-purple { background: rgba(167,139,250,0.1); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 2rem; right: 2rem; z-index: 9999; padding: 12px 20px; border-radius: 12px; font-size: 13px; backdrop-filter: blur(10px); transform: translateY(100px); opacity: 0; transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1); border: 1px solid; min-width: 260px; }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: rgba(52,211,153,0.15); color: var(--accent); border-color: rgba(52,211,153,0.3); }
+  #toast.error { background: rgba(248,113,113,0.15); color: var(--danger); border-color: rgba(248,113,113,0.3); }
+
+  /* XPATH */
+  .xpath-bar { display: flex; gap: 10px; }
+  .xpath-bar input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; padding: 10px 14px; outline: none; }
+  .xpath-result { margin-top: 10px; padding: 14px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 10px; font-size: 11px; color: #6ee7b7; white-space: pre-wrap; font-family: 'DM Mono', monospace; max-height: 150px; overflow-y: auto; line-height: 1.7; display: none; }
+  .xpath-hint { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.9; }
+
+  /* CHART */
+  .chart-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 12px; }
+  .bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(to top, var(--accent), rgba(52,211,153,0.3)); transition: height 0.4s cubic-bezier(0.34,1.2,0.64,1); min-height: 2px; }
+  .bar-label { font-size: 10px; color: var(--muted); text-align: center; }
+  .bar-val { font-size: 10px; color: var(--accent); }
+
+  /* FILTER ROW */
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .filter-row select, .filter-row input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px;
+    padding: 7px 12px; outline: none;
+  }
+  .filter-row select:focus, .filter-row input:focus { border-color: rgba(52,211,153,0.4); }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .animate-in { animation: fadeIn 0.4s ease forwards; }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">💰</div>
+    <div class="logo-text">Sales<span>X</span></div>
+  </div>
+  <nav class="nav-links">
+    <a href="products.html" class="nav-link">📦 Produits</a>
+    <a href="clients.html" class="nav-link">👥 Clients</a>
+    <a href="sales.html" class="nav-link active">💰 Ventes</a>
+  </nav>
+</header>
+
+<main>
+  <div class="animate-in">
+    <div class="page-title">Gestion des Ventes</div>
+    <div class="page-sub">sales.xml — Toutes les transactions</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid animate-in" id="stats-section"></div>
+
+  <!-- CHART -->
+  <div class="glass animate-in">
+    <div class="section-title">Aperçu mensuel</div>
+    <div class="chart-bars" id="monthly-chart"></div>
+  </div>
+
+  <!-- ADD / EDIT -->
+  <div class="glass animate-in">
+    <div class="section-title" id="form-title">Nouvelle vente</div>
+    <div id="form-msg"></div>
+    <div class="form-row cols6">
+      <div class="field"><label>Client</label>
+        <select id="f-cli" onchange="autoFillClient()"></select>
+      </div>
+      <div class="field"><label>Produit</label>
+        <select id="f-pro" onchange="autoFillProduct()"></select>
+      </div>
+      <div class="field"><label>Quantité</label><input id="f-qty" type="number" min="1" value="1" oninput="calcTotal()"></div>
+      <div class="field"><label>Prix unitaire (DA)</label><input id="f-prix" type="number" placeholder="0" oninput="calcTotal()"></div>
+      <div class="field"><label>Total (DA)</label><input id="f-total" type="number" placeholder="0" readonly style="opacity:0.7"></div>
+      <div class="field"><label>Date</label><input id="f-date" type="date"></div>
+    </div>
+    <div class="form-row cols2" style="margin-top:12px">
+      <div class="field"><label>Statut</label>
+        <select id="f-stat">
+          <option value="en attente">En attente</option>
+          <option value="payé">Payé</option>
+          <option value="livré">Livré</option>
+          <option value="annulé">Annulé</option>
+        </select>
+      </div>
+      <div class="field"><label>Notes (optionnel)</label><input id="f-notes" placeholder="Remarques..."></div>
+    </div>
+    <div class="btn-row" id="form-btns">
+      <button class="btn btn-primary" onclick="addSale()">✦ Enregistrer la vente</button>
+    </div>
+  </div>
+
+  <!-- XPATH -->
+  <div class="glass animate-in">
+    <div class="section-title">XPath / XQuery — Requêtes</div>
+    <div class="xpath-bar">
+      <input id="xpath-in" placeholder="Ex: //vente[statut='payé']  |  //vente[montant_total > 50000]  |  sum(//vente/montant_total)">
+      <button class="btn btn-primary" onclick="runXpath()">⚡ Exécuter</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('xpath-result').style.display='none'">✕</button>
+    </div>
+    <div class="xpath-hint">
+      <code style="color:var(--accent)">//vente</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">//vente[statut='livré']</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">//vente[montant_total > 30000]</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">//vente[client_id='C001']</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">count(//vente)</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">sum(//vente/montant_total)</code> &nbsp;|&nbsp;
+      <code style="color:var(--accent)">//vente[contains(client_nom,'Ahmed')]</code>
+    </div>
+    <div class="xpath-result" id="xpath-result"></div>
+  </div>
+
+  <!-- SALES TABLE -->
+  <div class="glass animate-in">
+    <div class="section-title" style="margin-bottom:0.8rem">Toutes les ventes</div>
+    <div class="filter-row">
+      <input placeholder="🔍  Rechercher..." oninput="filterSales(this.value,'search')">
+      <select onchange="filterSales(this.value,'statut')">
+        <option value="">Tous les statuts</option>
+        <option>en attente</option><option>payé</option>
+        <option>livré</option><option>annulé</option>
+      </select>
+      <select onchange="filterSales(this.value,'tri')">
+        <option value="date-desc">Date ↓</option>
+        <option value="date-asc">Date ↑</option>
+        <option value="montant-desc">Montant ↓</option>
+        <option value="montant-asc">Montant ↑</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Client</th><th>Produit</th><th>Qté</th>
+          <th>Px unit.</th><th>Total</th><th>Date</th><th>Statut</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="sales-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- XML -->
+  <div class="glass animate-in">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+      <div class="section-title" style="margin-bottom:0">Fichier XML — sales.xml</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="padding:7px 14px;font-size:12px" onclick="copyXML()">📋 Copier</button>
+        <button class="btn btn-primary" style="padding:7px 14px;font-size:12px" onclick="downloadXML()">⬇ Télécharger</button>
+      </div>
+    </div>
+    <pre id="xml-view" style="background:rgba(0,0,0,0.5);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:11px;color:#6ee7b7;overflow:auto;max-height:220px;line-height:1.7"></pre>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let sales = [];
+let editId = null;
+let activeFilters = { search: '', statut: '', tri: 'date-desc' };
+
+const STAT_BADGE = { 'livré':'b-green', 'payé':'b-blue', 'en attente':'b-gold', 'annulé':'b-red' };
+
+function uid() { return 'V' + String(Date.now()).slice(-4) + Math.floor(Math.random()*100); }
+
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✓ ':'✕ ') + msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+function xe(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function saveSales() { localStorage.setItem('sales_xml', JSON.stringify(sales)); }
+
+function loadData() {
+  const s = localStorage.getItem('sales_xml');
+  sales = s ? JSON.parse(s) : defaultSales();
+}
+
+function defaultSales() {
+  return [
+{id:"V001",clientId:"C038",clientNom:"Dania Cherif",produitId:"P039",produitNom:"Drone DJI Mini 3",quantite:"1",prixUnitaire:"95000",montantTotal:"95000",date:"2024-02-11",statut:"pay\u00e9",notes:''},
+    {id:"V002",clientId:"C038",clientNom:"Dania Cherif",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"5",prixUnitaire:"850",montantTotal:"4250",date:"2024-05-13",statut:"livr\u00e9",notes:''},
+    {id:"V003",clientId:"C021",clientNom:"Samir Larbi",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-03-08",statut:"annul\u00e9",notes:''},
+    {id:"V004",clientId:"C020",clientNom:"Leila Benali",produitId:"P030",produitNom:"Gants de Boxe",quantite:"3",prixUnitaire:"4500",montantTotal:"13500",date:"2024-01-05",statut:"pay\u00e9",notes:''},
+    {id:"V005",clientId:"C040",clientNom:"Meriem Bensalem",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"1",prixUnitaire:"850",montantTotal:"850",date:"2024-10-02",statut:"livr\u00e9",notes:''},
+    {id:"V006",clientId:"C033",clientNom:"Samir Boumediene",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"2",prixUnitaire:"4500",montantTotal:"9000",date:"2024-02-05",statut:"livr\u00e9",notes:''},
+    {id:"V007",clientId:"C024",clientNom:"Nadia Rahmani",produitId:"P019",produitNom:"Veste Zara Homme",quantite:"2",prixUnitaire:"12000",montantTotal:"24000",date:"2024-10-05",statut:"annul\u00e9",notes:''},
+    {id:"V008",clientId:"C020",clientNom:"Leila Benali",produitId:"P040",produitNom:"Imprimante HP LaserJet",quantite:"5",prixUnitaire:"28000",montantTotal:"140000",date:"2024-12-07",statut:"en attente",notes:''},
+    {id:"V009",clientId:"C020",clientNom:"Leila Benali",produitId:"P007",produitNom:"Souris Logitech MX3",quantite:"2",prixUnitaire:"6500",montantTotal:"13000",date:"2024-02-29",statut:"livr\u00e9",notes:''},
+    {id:"V010",clientId:"C036",clientNom:"Fatima Boudali",produitId:"P010",produitNom:"\u00c9couteurs AirPods Pro",quantite:"3",prixUnitaire:"28000",montantTotal:"84000",date:"2024-11-05",statut:"livr\u00e9",notes:''},
+    {id:"V011",clientId:"C022",clientNom:"Rania Saadi",produitId:"P014",produitNom:"Webcam 4K Logitech",quantite:"3",prixUnitaire:"14000",montantTotal:"42000",date:"2024-09-07",statut:"pay\u00e9",notes:''},
+    {id:"V012",clientId:"C004",clientNom:"Samira Larbi",produitId:"P006",produitNom:"Clavier M\u00e9canique RGB",quantite:"4",prixUnitaire:"8500",montantTotal:"34000",date:"2024-01-23",statut:"livr\u00e9",notes:''},
+    {id:"V013",clientId:"C022",clientNom:"Rania Saadi",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"3",prixUnitaire:"32000",montantTotal:"96000",date:"2025-01-14",statut:"pay\u00e9",notes:''},
+    {id:"V014",clientId:"C036",clientNom:"Fatima Boudali",produitId:"P028",produitNom:"Halt\u00e8res 20kg",quantite:"5",prixUnitaire:"5500",montantTotal:"27500",date:"2024-02-27",statut:"livr\u00e9",notes:''},
+    {id:"V015",clientId:"C010",clientNom:"Karim Larbi",produitId:"P035",produitNom:"Parfum Chanel No5",quantite:"1",prixUnitaire:"18000",montantTotal:"18000",date:"2024-10-25",statut:"en attente",notes:''},
+    {id:"V016",clientId:"C010",clientNom:"Karim Larbi",produitId:"P028",produitNom:"Halt\u00e8res 20kg",quantite:"2",prixUnitaire:"5500",montantTotal:"11000",date:"2024-06-06",statut:"pay\u00e9",notes:''},
+    {id:"V017",clientId:"C003",clientNom:"Houda Boumediene",produitId:"P023",produitNom:"Caf\u00e9 Arabica 1kg",quantite:"2",prixUnitaire:"2200",montantTotal:"4400",date:"2024-05-07",statut:"annul\u00e9",notes:''},
+    {id:"V018",clientId:"C007",clientNom:"Meriem Boumediene",produitId:"P023",produitNom:"Caf\u00e9 Arabica 1kg",quantite:"5",prixUnitaire:"2200",montantTotal:"11000",date:"2024-11-13",statut:"annul\u00e9",notes:''},
+    {id:"V019",clientId:"C010",clientNom:"Karim Larbi",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"2",prixUnitaire:"12000",montantTotal:"24000",date:"2024-07-30",statut:"livr\u00e9",notes:''},
+    {id:"V020",clientId:"C012",clientNom:"Fatima Larbi",produitId:"P022",produitNom:"Huile d'Olive Bio 5L",quantite:"4",prixUnitaire:"1800",montantTotal:"7200",date:"2025-01-11",statut:"livr\u00e9",notes:''},
+    {id:"V021",clientId:"C018",clientNom:"Samir Hadj",produitId:"P011",produitNom:"Bureau Standing Desk",quantite:"1",prixUnitaire:"45000",montantTotal:"45000",date:"2024-01-20",statut:"pay\u00e9",notes:''},
+    {id:"V022",clientId:"C015",clientNom:"Rania Ouali",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-06-05",statut:"livr\u00e9",notes:''},
+    {id:"V023",clientId:"C015",clientNom:"Rania Ouali",produitId:"P002",produitNom:"Smartphone Galaxy S25",quantite:"2",prixUnitaire:"45000",montantTotal:"90000",date:"2024-06-17",statut:"pay\u00e9",notes:''},
+    {id:"V024",clientId:"C005",clientNom:"Bilal Boumediene",produitId:"P018",produitNom:"Chaussures Adidas UB",quantite:"3",prixUnitaire:"18000",montantTotal:"54000",date:"2024-09-17",statut:"pay\u00e9",notes:''},
+    {id:"V025",clientId:"C035",clientNom:"Sofiane Meziane",produitId:"P022",produitNom:"Huile d'Olive Bio 5L",quantite:"1",prixUnitaire:"1800",montantTotal:"1800",date:"2024-05-13",statut:"livr\u00e9",notes:''},
+    {id:"V026",clientId:"C038",clientNom:"Dania Cherif",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"1",prixUnitaire:"4500",montantTotal:"4500",date:"2024-11-01",statut:"pay\u00e9",notes:''},
+    {id:"V027",clientId:"C023",clientNom:"Walid Tebib",produitId:"P021",produitNom:"Robe d'\u00e9t\u00e9 Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-09-18",statut:"livr\u00e9",notes:''},
+    {id:"V028",clientId:"C025",clientNom:"Leila Hadj",produitId:"P037",produitNom:"Shampooing Pantene",quantite:"2",prixUnitaire:"850",montantTotal:"1700",date:"2024-01-23",statut:"annul\u00e9",notes:''},
+    {id:"V029",clientId:"C028",clientNom:"Nadia Guerfi",produitId:"P001",produitNom:"Laptop Pro X1",quantite:"5",prixUnitaire:"85000",montantTotal:"425000",date:"2024-12-17",statut:"annul\u00e9",notes:''},
+    {id:"V030",clientId:"C013",clientNom:"Yasmine Messaoud",produitId:"P024",produitNom:"Miel Naturel 1kg",quantite:"4",prixUnitaire:"1500",montantTotal:"6000",date:"2024-12-06",statut:"pay\u00e9",notes:''},
+    {id:"V031",clientId:"C040",clientNom:"Meriem Bensalem",produitId:"P021",produitNom:"Robe d'\u00e9t\u00e9 Zara",quantite:"1",prixUnitaire:"7500",montantTotal:"7500",date:"2024-09-16",statut:"pay\u00e9",notes:''},
+    {id:"V032",clientId:"C027",clientNom:"Samir Khelifi",produitId:"P021",produitNom:"Robe d'\u00e9t\u00e9 Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-05-31",statut:"en attente",notes:''},
+    {id:"V033",clientId:"C009",clientNom:"Sana Khelifi",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-07-13",statut:"annul\u00e9",notes:''},
+    {id:"V034",clientId:"C012",clientNom:"Fatima Larbi",produitId:"P040",produitNom:"Imprimante HP LaserJet",quantite:"5",prixUnitaire:"28000",montantTotal:"140000",date:"2024-07-26",statut:"en attente",notes:''},
+    {id:"V035",clientId:"C001",clientNom:"Karim Cherif",produitId:"P020",produitNom:"Jeans Levi's 501",quantite:"3",prixUnitaire:"9500",montantTotal:"28500",date:"2024-08-08",statut:"en attente",notes:''},
+    {id:"V036",clientId:"C039",clientNom:"Rania Ferhat",produitId:"P021",produitNom:"Robe d'\u00e9t\u00e9 Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2024-08-14",statut:"annul\u00e9",notes:''},
+    {id:"V037",clientId:"C014",clientNom:"Yacine Aouati",produitId:"P033",produitNom:"Climatiseur Midea",quantite:"4",prixUnitaire:"55000",montantTotal:"220000",date:"2024-12-03",statut:"livr\u00e9",notes:''},
+    {id:"V038",clientId:"C019",clientNom:"Yasmine Mansouri",produitId:"P033",produitNom:"Climatiseur Midea",quantite:"5",prixUnitaire:"55000",montantTotal:"275000",date:"2024-02-17",statut:"livr\u00e9",notes:''},
+    {id:"V039",clientId:"C020",clientNom:"Leila Benali",produitId:"P015",produitNom:"Disque SSD 1TB",quantite:"2",prixUnitaire:"9500",montantTotal:"19000",date:"2024-01-13",statut:"livr\u00e9",notes:''},
+    {id:"V040",clientId:"C016",clientNom:"Lyna Ouali",produitId:"P031",produitNom:"R\u00e9frig\u00e9rateur Samsung",quantite:"5",prixUnitaire:"75000",montantTotal:"375000",date:"2024-08-21",statut:"pay\u00e9",notes:''},
+    {id:"V041",clientId:"C037",clientNom:"Yasmine Meziane",produitId:"P013",produitNom:"Lampe de Bureau LED",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2024-07-23",statut:"livr\u00e9",notes:''},
+    {id:"V042",clientId:"C010",clientNom:"Karim Larbi",produitId:"P001",produitNom:"Laptop Pro X1",quantite:"1",prixUnitaire:"85000",montantTotal:"85000",date:"2024-04-22",statut:"livr\u00e9",notes:''},
+    {id:"V043",clientId:"C034",clientNom:"Hamza Benali",produitId:"P030",produitNom:"Gants de Boxe",quantite:"1",prixUnitaire:"4500",montantTotal:"4500",date:"2024-05-07",statut:"livr\u00e9",notes:''},
+    {id:"V044",clientId:"C030",clientNom:"Riad Aouati",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"4",prixUnitaire:"32000",montantTotal:"128000",date:"2024-09-28",statut:"en attente",notes:''},
+    {id:"V045",clientId:"C039",clientNom:"Rania Ferhat",produitId:"P021",produitNom:"Robe d'\u00e9t\u00e9 Zara",quantite:"4",prixUnitaire:"7500",montantTotal:"30000",date:"2025-01-03",statut:"en attente",notes:''},
+    {id:"V046",clientId:"C028",clientNom:"Nadia Guerfi",produitId:"P036",produitNom:"Cr\u00e8me Visage L'Or\u00e9al",quantite:"4",prixUnitaire:"3500",montantTotal:"14000",date:"2025-01-15",statut:"pay\u00e9",notes:''},
+    {id:"V047",clientId:"C029",clientNom:"Nassim Hamidi",produitId:"P017",produitNom:"T-Shirt Nike Dri-Fit",quantite:"2",prixUnitaire:"4500",montantTotal:"9000",date:"2024-05-21",statut:"en attente",notes:''},
+    {id:"V048",clientId:"C032",clientNom:"Hamza Boudali",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-02-09",statut:"annul\u00e9",notes:''},
+    {id:"V049",clientId:"C019",clientNom:"Yasmine Mansouri",produitId:"P016",produitNom:"RAM 32GB DDR5",quantite:"3",prixUnitaire:"12000",montantTotal:"36000",date:"2024-06-12",statut:"en attente",notes:''},
+    {id:"V050",clientId:"C006",clientNom:"Samira Ferhat",produitId:"P009",produitNom:"Smartwatch Samsung",quantite:"2",prixUnitaire:"32000",montantTotal:"64000",date:"2024-07-15",statut:"annul\u00e9",notes:''}
+  ];
+}
+
+function getClients() {
+  const c = localStorage.getItem('clients_xml');
+  return c ? JSON.parse(c) : [{"id": "C001", "nom": "Karim Cherif"}, {"id": "C002", "nom": "Imane Ouali"}, {"id": "C003", "nom": "Houda Boumediene"}, {"id": "C004", "nom": "Samira Larbi"}, {"id": "C005", "nom": "Bilal Boumediene"}, {"id": "C006", "nom": "Samira Ferhat"}, {"id": "C007", "nom": "Meriem Boumediene"}, {"id": "C008", "nom": "Sofiane Zerrouk"}, {"id": "C009", "nom": "Sana Khelifi"}, {"id": "C010", "nom": "Karim Larbi"}, {"id": "C011", "nom": "Samir Boudali"}, {"id": "C012", "nom": "Fatima Larbi"}, {"id": "C013", "nom": "Yasmine Messaoud"}, {"id": "C014", "nom": "Yacine Aouati"}, {"id": "C015", "nom": "Rania Ouali"}, {"id": "C016", "nom": "Lyna Ouali"}, {"id": "C017", "nom": "Sofiane Benali"}, {"id": "C018", "nom": "Samir Hadj"}, {"id": "C019", "nom": "Yasmine Mansouri"}, {"id": "C020", "nom": "Leila Benali"}, {"id": "C021", "nom": "Samir Larbi"}, {"id": "C022", "nom": "Rania Saadi"}, {"id": "C023", "nom": "Walid Tebib"}, {"id": "C024", "nom": "Nadia Rahmani"}, {"id": "C025", "nom": "Leila Hadj"}, {"id": "C026", "nom": "Nadia Larbi"}, {"id": "C027", "nom": "Samir Khelifi"}, {"id": "C028", "nom": "Nadia Guerfi"}, {"id": "C029", "nom": "Nassim Hamidi"}, {"id": "C030", "nom": "Riad Aouati"}, {"id": "C031", "nom": "Amira Khelifi"}, {"id": "C032", "nom": "Hamza Boudali"}, {"id": "C033", "nom": "Samir Boumediene"}, {"id": "C034", "nom": "Hamza Benali"}, {"id": "C035", "nom": "Sofiane Meziane"}, {"id": "C036", "nom": "Fatima Boudali"}, {"id": "C037", "nom": "Yasmine Meziane"}, {"id": "C038", "nom": "Dania Cherif"}, {"id": "C039", "nom": "Rania Ferhat"}, {"id": "C040", "nom": "Meriem Bensalem"}];
+}
+
+function getProducts() {
+  const p = localStorage.getItem('products_xml');
+  return p ? JSON.parse(p) : [{"id": "P001", "nom": "Laptop Pro X1", "prix": "85000", "stock": "15"}, {"id": "P002", "nom": "Smartphone Galaxy S25", "prix": "45000", "stock": "30"}, {"id": "P003", "nom": "Chaise Ergonomique", "prix": "18000", "stock": "8"}, {"id": "P004", "nom": "Casque Sony XM5", "prix": "22000", "stock": "20"}, {"id": "P005", "nom": "Moniteur 4K 27\"", "prix": "35000", "stock": "5"}, {"id": "P006", "nom": "Clavier M\u00e9canique RGB", "prix": "8500", "stock": "25"}, {"id": "P007", "nom": "Souris Logitech MX3", "prix": "6500", "stock": "40"}, {"id": "P008", "nom": "Tablette iPad Air", "prix": "55000", "stock": "12"}, {"id": "P009", "nom": "Smartwatch Samsung", "prix": "32000", "stock": "18"}, {"id": "P010", "nom": "\u00c9couteurs AirPods Pro", "prix": "28000", "stock": "22"}, {"id": "P011", "nom": "Bureau Standing Desk", "prix": "45000", "stock": "6"}, {"id": "P012", "nom": "Canap\u00e9 3 Places", "prix": "85000", "stock": "4"}, {"id": "P013", "nom": "Lampe de Bureau LED", "prix": "3500", "stock": "50"}, {"id": "P014", "nom": "Webcam 4K Logitech", "prix": "14000", "stock": "15"}, {"id": "P015", "nom": "Disque SSD 1TB", "prix": "9500", "stock": "35"}, {"id": "P016", "nom": "RAM 32GB DDR5", "prix": "12000", "stock": "20"}, {"id": "P017", "nom": "T-Shirt Nike Dri-Fit", "prix": "4500", "stock": "60"}, {"id": "P018", "nom": "Chaussures Adidas UB", "prix": "18000", "stock": "25"}, {"id": "P019", "nom": "Veste Zara Homme", "prix": "12000", "stock": "15"}, {"id": "P020", "nom": "Jeans Levi's 501", "prix": "9500", "stock": "30"}, {"id": "P021", "nom": "Robe d'\u00e9t\u00e9 Zara", "prix": "7500", "stock": "20"}, {"id": "P022", "nom": "Huile d'Olive Bio 5L", "prix": "1800", "stock": "100"}, {"id": "P023", "nom": "Caf\u00e9 Arabica 1kg", "prix": "2200", "stock": "80"}, {"id": "P024", "nom": "Miel Naturel 1kg", "prix": "1500", "stock": "60"}, {"id": "P025", "nom": "P\u00e2tes Barilla 5kg", "prix": "1200", "stock": "150"}, {"id": "P026", "nom": "Prot\u00e9ines Whey 2kg", "prix": "8500", "stock": "30"}, {"id": "P027", "nom": "Tapis de Yoga", "prix": "3500", "stock": "40"}, {"id": "P028", "nom": "Halt\u00e8res 20kg", "prix": "5500", "stock": "15"}, {"id": "P029", "nom": "V\u00e9lo Stationnaire", "prix": "35000", "stock": "5"}, {"id": "P030", "nom": "Gants de Boxe", "prix": "4500", "stock": "20"}, {"id": "P031", "nom": "R\u00e9frig\u00e9rateur Samsung", "prix": "75000", "stock": "3"}, {"id": "P032", "nom": "Machine \u00e0 Laver LG", "prix": "65000", "stock": "4"}, {"id": "P033", "nom": "Climatiseur Midea", "prix": "55000", "stock": "6"}, {"id": "P034", "nom": "Aspirateur Dyson", "prix": "45000", "stock": "8"}, {"id": "P035", "nom": "Parfum Chanel No5", "prix": "18000", "stock": "15"}, {"id": "P036", "nom": "Cr\u00e8me Visage L'Or\u00e9al", "prix": "3500", "stock": "45"}, {"id": "P037", "nom": "Shampooing Pantene", "prix": "850", "stock": "80"}, {"id": "P038", "nom": "Montre Casio G-Shock", "prix": "15000", "stock": "20"}, {"id": "P039", "nom": "Drone DJI Mini 3", "prix": "95000", "stock": "5"}, {"id": "P040", "nom": "Imprimante HP LaserJet", "prix": "28000", "stock": "10"}];
+}
+
+function populateSelects() {
+  const clients = getClients();
+  const products = getProducts();
+  const cSel = document.getElementById('f-cli');
+  const pSel = document.getElementById('f-pro');
+  cSel.innerHTML = clients.map(c => `<option value="${c.id}" data-nom="${c.nom}">${c.nom} (${c.id})</option>`).join('');
+  pSel.innerHTML = products.map(p => `<option value="${p.id}" data-nom="${p.nom}" data-prix="${p.prix}">${p.nom} — ${parseFloat(p.prix).toLocaleString()} DA</option>`).join('');
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  autoFillProduct();
+}
+
+function autoFillClient() {}
+function autoFillProduct() {
+  const pSel = document.getElementById('f-pro');
+  const opt = pSel.options[pSel.selectedIndex];
+  if (opt) {
+    document.getElementById('f-prix').value = opt.getAttribute('data-prix') || '';
+    calcTotal();
+  }
+}
+
+function calcTotal() {
+  const qty = parseFloat(document.getElementById('f-qty').value) || 0;
+  const prix = parseFloat(document.getElementById('f-prix').value) || 0;
+  document.getElementById('f-total').value = (qty * prix).toFixed(0);
+}
+
+function renderStats() {
+  const total = sales.reduce((a,s)=>a+parseFloat(s.montantTotal||0),0);
+  const payees = sales.filter(s=>s.statut==='payé'||s.statut==='livré');
+  const ca = payees.reduce((a,s)=>a+parseFloat(s.montantTotal||0),0);
+  const attente = sales.filter(s=>s.statut==='en attente').length;
+  document.getElementById('stats-section').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-num">${sales.length}</div><div class="stat-label">Total ventes</div></div>
+    <div class="stat-card"><div class="stat-icon">💎</div><div class="stat-num" style="color:var(--accent)">${(total/1000).toFixed(0)}K DA</div><div class="stat-label">Chiffre d'affaires</div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" style="color:var(--accent)">${payees.length}</div><div class="stat-label">Payées / Livrées</div></div>
+    <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-num" style="color:var(--accent2)">${attente}</div><div class="stat-label">En attente</div></div>
+    <div class="stat-card"><div class="stat-icon">📈</div><div class="stat-num" style="font-size:1.1rem">${sales.length?((ca/sales.length)/1000).toFixed(1)+'K':'0'} DA</div><div class="stat-label">Panier moyen</div></div>
+  `;
+}
+
+function renderChart() {
+  const months = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  const byMonth = Array(12).fill(0);
+  sales.forEach(s => {
+    const m = new Date(s.date).getMonth();
+    if (!isNaN(m)) byMonth[m] += parseFloat(s.montantTotal||0);
+  });
+  const max = Math.max(...byMonth, 1);
+  const recent = byMonth.map((v,i) => ({v,i})).filter(x => x.v > 0 || x.i >= new Date().getMonth() - 2).slice(-8);
+  document.getElementById('monthly-chart').innerHTML = recent.map(({v,i}) => {
+    const h = Math.max(4, (v/max)*110);
+    return `<div class="bar-wrap">
+      <div class="bar-val">${v>0?(v/1000).toFixed(0)+'K':''}</div>
+      <div class="bar" style="height:${h}px"></div>
+      <div class="bar-label">${months[i]}</div>
+    </div>`;
+  }).join('');
+}
+
+function applyFilters() {
+  let data = [...sales];
+  const {search, statut, tri} = activeFilters;
+  if (search) {
+    const q = search.toLowerCase();
+    data = data.filter(s =>
+      s.clientNom.toLowerCase().includes(q) ||
+      s.produitNom.toLowerCase().includes(q) ||
+      s.id.toLowerCase().includes(q)
+    );
+  }
+  if (statut) data = data.filter(s => s.statut === statut);
+  if (tri === 'date-desc') data.sort((a,b) => b.date.localeCompare(a.date));
+  else if (tri === 'date-asc') data.sort((a,b) => a.date.localeCompare(b.date));
+  else if (tri === 'montant-desc') data.sort((a,b) => parseFloat(b.montantTotal)-parseFloat(a.montantTotal));
+  else if (tri === 'montant-asc') data.sort((a,b) => parseFloat(a.montantTotal)-parseFloat(b.montantTotal));
+  return data;
+}
+
+function filterSales(val, key) {
+  activeFilters[key] = val;
+  renderTable(applyFilters());
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('sales-table');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:2.5rem;color:var(--muted)">Aucune vente trouvée</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(s => `
+    <tr class="${editId===s.id?'editing-row':''}">
+      <td><span class="badge b-green" style="font-size:10px">${s.id}</span></td>
+      <td><strong style="font-family:'Syne',sans-serif">${s.clientNom}</strong><br><span style="font-size:10px;color:var(--muted)">${s.clientId}</span></td>
+      <td>${s.produitNom}<br><span style="font-size:10px;color:var(--muted)">${s.produitId}</span></td>
+      <td style="text-align:center">${s.quantite}</td>
+      <td style="color:var(--muted)">${parseFloat(s.prixUnitaire).toLocaleString()} DA</td>
+      <td style="color:var(--accent2);font-weight:600;font-family:'Syne',sans-serif">${parseFloat(s.montantTotal).toLocaleString()} DA</td>
+      <td style="color:var(--muted)">${s.date}</td>
+      <td>
+        <select onchange="changeStatut('${s.id}',this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:4px 8px;outline:none">
+          ${['en attente','payé','livré','annulé'].map(st=>`<option value="${st}" ${s.statut===st?'selected':''}>${st}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn-warn-s" onclick="startEdit('${s.id}')">✏</button>
+          <button class="btn-danger-s" onclick="deleteSale('${s.id}')">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function render() {
+  renderStats();
+  renderChart();
+  renderTable(applyFilters());
+  document.getElementById('xml-view').textContent = toXML();
+}
+
+function addSale() {
+  const cSel = document.getElementById('f-cli');
+  const pSel = document.getElementById('f-pro');
+  const qty = document.getElementById('f-qty').value;
+  const prix = document.getElementById('f-prix').value;
+  const total = document.getElementById('f-total').value;
+  const date = document.getElementById('f-date').value;
+  const stat = document.getElementById('f-stat').value;
+  const notes = document.getElementById('f-notes').value.trim();
+  if (!cSel.value || !pSel.value || !prix) {
+    document.getElementById('form-msg').innerHTML='<div style="padding:8px 14px;background:rgba(248,113,113,0.1);color:var(--danger);border:1px solid rgba(248,113,113,0.2);border-radius:8px;font-size:12px;margin-bottom:10px">Client, produit et prix sont obligatoires</div>';
+    return;
+  }
+  const cOpt = cSel.options[cSel.selectedIndex];
+  const pOpt = pSel.options[pSel.selectedIndex];
+  const v = {
+    id: editId || uid(),
+    clientId: cSel.value,
+    clientNom: cOpt.getAttribute('data-nom') || cOpt.text,
+    produitId: pSel.value,
+    produitNom: pOpt.getAttribute('data-nom') || pOpt.text.split('—')[0].trim(),
+    quantite: qty || '1',
+    prixUnitaire: prix,
+    montantTotal: total || String(parseFloat(prix)*parseInt(qty||1)),
+    date: date || new Date().toISOString().split('T')[0],
+    statut: stat,
+    notes
+  };
+  if (editId) {
+    const idx = sales.findIndex(x => x.id === editId);
+    sales[idx] = v;
+    editId = null;
+    document.getElementById('form-title').textContent = 'Nouvelle vente';
+    document.getElementById('form-btns').innerHTML = '<button class="btn btn-primary" onclick="addSale()">✦ Enregistrer la vente</button>';
+    toast('Vente modifiée avec succès');
+  } else {
+    sales.push(v);
+    toast('Vente enregistrée — ' + v.montantTotal + ' DA');
+  }
+  document.getElementById('form-msg').innerHTML='';
+  clearForm();
+  saveSales();
+  render();
+}
+
+function deleteSale(id) {
+  sales = sales.filter(s => s.id !== id);
+  if (editId===id) { editId=null; clearForm(); }
+  saveSales(); render();
+  toast('Vente supprimée','error');
+}
+
+function changeStatut(id, statut) {
+  const s = sales.find(x => x.id===id);
+  if (s) { s.statut = statut; saveSales(); render(); toast('Statut mis à jour — ' + statut); }
+}
+
+function startEdit(id) {
+  const s = sales.find(x => x.id===id);
+  if (!s) return;
+  editId = id;
+  const cSel = document.getElementById('f-cli');
+  const pSel = document.getElementById('f-pro');
+  for (let opt of cSel.options) if (opt.value===s.clientId) opt.selected=true;
+  for (let opt of pSel.options) if (opt.value===s.produitId) opt.selected=true;
+  document.getElementById('f-qty').value = s.quantite;
+  document.getElementById('f-prix').value = s.prixUnitaire;
+  document.getElementById('f-total').value = s.montantTotal;
+  document.getElementById('f-date').value = s.date;
+  document.getElementById('f-stat').value = s.statut;
+  document.getElementById('f-notes').value = s.notes||'';
+  document.getElementById('form-title').textContent = 'Modifier vente — ' + s.id;
+  document.getElementById('form-btns').innerHTML = `
+    <button class="btn btn-primary" onclick="addSale()">💾 Enregistrer</button>
+    <button class="btn btn-ghost" onclick="cancelEdit()">✕ Annuler</button>
+  `;
+  document.querySelector('.glass').scrollIntoView({behavior:'smooth'});
+  render();
+}
+
+function cancelEdit() {
+  editId=null; clearForm();
+  document.getElementById('form-title').textContent = 'Nouvelle vente';
+  document.getElementById('form-btns').innerHTML='<button class="btn btn-primary" onclick="addSale()">✦ Enregistrer la vente</button>';
+  render();
+}
+
+function clearForm() {
+  document.getElementById('f-qty').value='1';
+  document.getElementById('f-prix').value='';
+  document.getElementById('f-total').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('f-stat').selectedIndex=0;
+  autoFillProduct();
+}
+
+function runXpath() {
+  const expr = document.getElementById('xpath-in').value.trim();
+  const res = xpathEngine(expr);
+  const el = document.getElementById('xpath-result');
+  el.style.display='block'; el.textContent=res;
+}
+
+function xpathEngine(expr) {
+  const data = sales;
+  try {
+    if (expr==='//vente'||expr==='/ventes/vente') return data.map(serializeSale).join('\n\n');
+    let m;
+    m = expr.match(/\/\/vente\[@id=['"](.+)['"]\]/);
+    if (m) { const r=data.filter(s=>s.id===m[1]); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[statut\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r=data.filter(s=>s.statut.toLowerCase()===m[1].toLowerCase()); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[client_id\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r=data.filter(s=>s.clientId===m[1]); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[produit_id\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r=data.filter(s=>s.produitId===m[1]); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[montant_total\s*([<>=!]+)\s*(\d+)\]/);
+    if (m) { const op=m[1],v=parseFloat(m[2]); const r=data.filter(s=>{const sv=parseFloat(s.montantTotal);return op==='>'?sv>v:op==='<'?sv<v:op==='>='?sv>=v:op==='<='?sv<=v:sv===v}); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[contains\(client_nom,\s*['"](.+)['"]\)\]/i);
+    if (m) { const r=data.filter(s=>s.clientNom.toLowerCase().includes(m[1].toLowerCase())); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/\/\/vente\[contains\(produit_nom,\s*['"](.+)['"]\)\]/i);
+    if (m) { const r=data.filter(s=>s.produitNom.toLowerCase().includes(m[1].toLowerCase())); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    m = expr.match(/count\(\/\/vente\)/i);
+    if (m) return `count(//vente) = ${data.length}`;
+    m = expr.match(/sum\(\/\/vente\/montant_total\)/i);
+    if (m) return `sum(//vente/montant_total) = ${data.reduce((a,s)=>a+parseFloat(s.montantTotal||0),0).toFixed(2)} DA`;
+    m = expr.match(/sum\(\/\/vente\/quantite\)/i);
+    if (m) return `sum(//vente/quantite) = ${data.reduce((a,s)=>a+parseInt(s.quantite||0),0)} unités`;
+    m = expr.match(/\/\/vente\[date\s*=\s*['"](.+)['"]\]/i);
+    if (m) { const r=data.filter(s=>s.date===m[1]); return r.length?r.map(serializeSale).join('\n\n'):'(aucun résultat)'; }
+    return `⚠ Expression non reconnue.\n\nExpressions supportées:\n  //vente\n  //vente[@id='V001']\n  //vente[statut='payé']\n  //vente[client_id='C001']\n  //vente[montant_total > 50000]\n  //vente[contains(client_nom,'Ahmed')]\n  count(//vente)\n  sum(//vente/montant_total)\n  sum(//vente/quantite)`;
+  } catch(e) { return 'Erreur: ' + e.message; }
+}
+
+function serializeSale(s) {
+  return `<vente id="${s.id}">\n  <client_id>${s.clientId}</client_id>\n  <client_nom>${s.clientNom}</client_nom>\n  <produit_id>${s.produitId}</produit_id>\n  <produit_nom>${s.produitNom}</produit_nom>\n  <quantite>${s.quantite}</quantite>\n  <montant_total>${s.montantTotal}</montant_total>\n  <date>${s.date}</date>\n  <statut>${s.statut}</statut>\n</vente>`;
+}
+
+function toXML() {
+  let x = '<?xml version="1.0" encoding="UTF-8"?>\n<ventes>\n';
+  sales.forEach(s => {
+    x += `  <vente id="${xe(s.id)}">\n`;
+    x += `    <client_id>${xe(s.clientId)}</client_id>\n`;
+    x += `    <client_nom>${xe(s.clientNom)}</client_nom>\n`;
+    x += `    <produit_id>${xe(s.produitId)}</produit_id>\n`;
+    x += `    <produit_nom>${xe(s.produitNom)}</produit_nom>\n`;
+    x += `    <quantite>${xe(s.quantite)}</quantite>\n`;
+    x += `    <prix_unitaire>${xe(s.prixUnitaire)}</prix_unitaire>\n`;
+    x += `    <montant_total>${xe(s.montantTotal)}</montant_total>\n`;
+    x += `    <date>${xe(s.date)}</date>\n`;
+    x += `    <statut>${xe(s.statut)}</statut>\n`;
+    if (s.notes) x += `    <notes>${xe(s.notes)}</notes>\n`;
+    x += `  </vente>\n`;
+  });
+  x += '</ventes>';
+  return x;
+}
+
+function copyXML() { navigator.clipboard.writeText(toXML()); toast('XML copié'); }
+function downloadXML() {
+  const blob=new Blob([toXML()],{type:'application/xml'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sales.xml';a.click();
+  toast('sales.xml téléchargé');
+}
+
+loadData();
+populateSelects();
+render();
+</script>
+</body>
+</html>
